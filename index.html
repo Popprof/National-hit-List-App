@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The National Stash 🌿</title>
+
+    <style>
+        :root {
+            --primary: #4C9A2A;
+            --dark-green: #1B5E20;
+            --bg-dark: #14361A;
+            --card-bg: #ffffff;
+            --gold: #FFD700;
+            --danger: #d32f2f;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-dark); margin: 0; padding: 20px; color: #333; }
+
+        /* --- Header & Controls --- */
+        header { max-width: 1000px; margin: 0 auto 30px auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); text-align: center; }
+        h1 { color: var(--dark-green); margin-top: 0; font-size: 2.5rem; }
+        
+        .controls { display: flex; justify-content: center; gap: 15px; margin-top: 15px; flex-wrap: wrap; }
+        select, input[type="text"] { padding: 12px 20px; border-radius: 25px; border: 2px solid var(--primary); font-size: 1rem; outline: none; font-weight: bold; color: var(--dark-green); }
+
+        .btn-add-custom { background: var(--dark-green); color: white; border: none; padding: 12px 25px; border-radius: 25px; font-weight: bold; font-size: 1rem; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .btn-add-custom:hover { transform: scale(1.05); }
+
+        /* --- Grid & Cards --- */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; max-width: 1200px; margin: 0 auto; }
+        .card { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.4); display: flex; flex-direction: column; border: 3px solid transparent; transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+        
+        .card.reviewed { border-color: var(--primary); }
+        .card.do-not-buy { border-color: var(--danger); background-color: #fffafa; opacity: 0.85; }
+        .card.favorite { border-color: var(--gold); box-shadow: 0 0 15px rgba(255, 215, 0, 0.4); }
+        
+        .card-image { width: 100%; height: 200px; object-fit: cover; background-color: #eee; }
+        .card-content { padding: 20px; flex-grow: 1; display: flex; flex-direction: column; }
+        
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5px;}
+        .card h2 { margin: 0; font-size: 1.4rem; color: var(--dark-green); max-width: 75%; }
+
+        .status-icons { display: flex; gap: 10px; font-size: 1.5rem; user-select: none; }
+        .icon-btn { cursor: pointer; transition: 0.2s; filter: grayscale(100%); opacity: 0.3; }
+        .icon-btn:hover { transform: scale(1.2); opacity: 0.8; }
+        .icon-active-fav { filter: none; opacity: 1; text-shadow: 0 0 5px rgba(76, 154, 42, 0.5); }
+        .icon-active-dnb { filter: none; opacity: 1; }
+
+        .tags { margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .tag { background: #eee; padding: 4px 10px; border-radius: 8px; font-size: 0.85rem; font-weight: bold; color: #555; }
+        .tag.state { background: #C8E6C9; color: var(--dark-green); }
+
+        .dispensary-tag { font-size: 0.9rem; color: #666; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; }
+
+        .btn-review { width: 100%; padding: 12px; background-color: #eee; color: var(--dark-green); border: none; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: auto; transition: 0.2s; }
+        .card.reviewed .btn-review { background-color: var(--primary); color: white; }
+        .card.do-not-buy .btn-review { background-color: #ffcdd2; color: var(--danger); }
+        
+        .review-display { background: #f1f8f1; padding: 15px; border-radius: 8px; margin-bottom: 15px; font-size: 0.95rem; border-left: 4px solid var(--primary); }
+        .card.do-not-buy .review-display { background: #ffebee; border-left-color: var(--danger); }
+        .review-stars { color: var(--gold); font-size: 1.1rem; }
+
+        /* --- Modal Styling --- */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 1000; padding: 20px; box-sizing: border-box;}
+        .sheet { background: white; padding: 30px; border-radius: 15px; width: 100%; max-width: 450px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); max-height: 90vh; overflow-y: auto; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; color: #555; }
+        
+        input[type="text"], textarea, select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: inherit; }
+        
+        .camera-btn-wrapper { display: flex; align-items: center; gap: 10px; margin-top: 5px; }
+        .btn-camera { background: #eee; color: #333; padding: 10px 15px; border-radius: 8px; border: 1px solid #ccc; cursor: pointer; font-weight: bold; flex-grow: 1; text-align: center; }
+        .img-preview { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; display: none; border: 1px solid #ccc; }
+
+        .star-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; background: #f9f9f9; padding: 12px; border-radius: 8px; font-size: 1.1rem; }
+        .stars { font-size: 1.8rem; cursor: pointer; color: #ccc; user-select: none; }
+        .star-active { color: var(--gold); }
+
+        .btn-save { width: 100%; padding: 15px; background: var(--dark-green); color: white; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>The National Stash 🌿</h1>
+    <p>Top Products, Custom Finds & Personal Journal</p>
+    
+    <div class="controls">
+        <input type="text" id="searchInput" placeholder="Search strains..." onkeyup="renderApp()">
+        
+        <select id="stateFilter" onchange="renderApp()">
+            <option value="All">All States</option>
+            <option value="AK">Alaska (AK)</option>
+            <option value="AZ">Arizona (AZ)</option>
+            <option value="CA">California (CA)</option>
+            <option value="CO">Colorado (CO)</option>
+            <option value="CT">Connecticut (CT)</option>
+            <option value="DE">Delaware (DE)</option>
+            <option value="IL">Illinois (IL)</option>
+            <option value="ME">Maine (ME)</option>
+            <option value="MD">Maryland (MD)</option>
+            <option value="MA">Massachusetts (MA)</option>
+            <option value="MI">Michigan (MI)</option>
+            <option value="MN">Minnesota (MN)</option>
+            <option value="MO">Missouri (MO)</option>
+            <option value="MT">Montana (MT)</option>
+            <option value="NV">Nevada (NV)</option>
+            <option value="NJ">New Jersey (NJ)</option>
+            <option value="NM">New Mexico (NM)</option>
+            <option value="NY">New York (NY)</option>
+            <option value="OH">Ohio (OH)</option>
+            <option value="OR">Oregon (OR)</option>
+            <option value="RI">Rhode Island (RI)</option>
+            <option value="VT">Vermont (VT)</option>
+            <option value="VA">Virginia (VA)</option>
+            <option value="WA">Washington (WA)</option>
+        </select>
+
+        <select id="statusFilter" onchange="renderApp()">
+            <option value="All">All Statuses</option>
+            <option value="Favorites">🌿 My Favorites</option>
+            <option value="DoNotBuy">🚫 Do Not Buy</option>
+        </select>
+
+        <button class="btn-add-custom" onclick="openCustomModal()">➕ Add Custom Product</button>
+    </div>
+</header>
+
+<div id="app" class="grid"></div>
+
+<div id="masterModal" class="modal-overlay">
+    <div class="sheet">
+        <h2 id="modalTitle" style="color: var(--dark-green); margin-top: 0; margin-bottom: 20px;">Rate & Review</h2>
+        
+        <div id="customFields" style="display: none; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 15px;">
+            <div class="form-group">
+                <label>Product Name</label>
+                <input type="text" id="customName" placeholder="e.g. Alien Labs Baklava">
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Type</label>
+                    <select id="customType">
+                        <option value="Flower 🥦">Flower</option>
+                        <option value="Vape 💨">Vape</option>
+                        <option value="Edible 🍪">Edible</option>
+                        <option value="Concentrate 🍯">Concentrate</option>
+                        <option value="Extract 🧪">Extract</option>
+                        <option value="Tincture 💧">Tincture</option>
+                        <option value="Preroll 🚬">Preroll</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>State</label>
+                   <select id="customState">
+                        <option value="AK">AK</option>
+                        <option value="AZ">AZ</option>
+                        <option value="CA">CA</option>
+                        <option value="CO">CO</option>
+                        <option value="CT">CT</option>
+                        <option value="DE">DE</option>
+                        <option value="IL">IL</option>
+                        <option value="ME">ME</option>
+                        <option value="MD">MD</option>
+                        <option value="MA">MA</option>
+                        <option value="MI">MI</option>
+                        <option value="MN">MN</option>
+                        <option value="MO">MO</option>
+                        <option value="MT">MT</option>
+                        <option value="NV" selected>NV</option>
+                        <option value="NJ">NJ</option>
+                        <option value="NM">NM</option>
+                        <option value="NY">NY</option>
+                        <option value="OH">OH</option>
+                        <option value="OR">OR</option>
+                        <option value="RI">RI</option>
+                        <option value="VT">VT</option>
+                        <option value="VA">VA</option>
+                        <option value="WA">WA</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Dispensary / Source</label>
+            <input type="text" id="dispensaryInput" placeholder="Where did you buy it?">
+        </div>
+
+        <div class="form-group">
+            <label>Add/Change Photo 📷</label>
+            <div class="camera-btn-wrapper">
+                <label class="btn-camera">
+                    Open Camera / Gallery
+                    <input type="file" id="photoUpload" accept="image/*" capture="environment" style="display:none;" onchange="handleImageUpload(event)">
+                </label>
+                <img id="modalImgPreview" class="img-preview">
+            </div>
+        </div>
+
+        <div class="star-row">
+            <strong>Flavor Profile:</strong>
+            <div class="stars" id="stars-flavor">
+                <span onclick="setRating('flavor', 1)">★</span><span onclick="setRating('flavor', 2)">★</span><span onclick="setRating('flavor', 3)">★</span><span onclick="setRating('flavor', 4)">★</span><span onclick="setRating('flavor', 5)">★</span>
+            </div>
+        </div>
+
+        <div class="star-row">
+            <strong>The High:</strong>
+            <div class="stars" id="stars-high">
+                <span onclick="setRating('high', 1)">★</span><span onclick="setRating('high', 2)">★</span><span onclick="setRating('high', 3)">★</span><span onclick="setRating('high', 4)">★</span><span onclick="setRating('high', 5)">★</span>
+            </div>
+        </div>
+
+        <div class="star-row">
+            <strong>Overall Rating:</strong>
+            <div class="stars" id="stars-overall">
+                <span onclick="setRating('overall', 1)">★</span><span onclick="setRating('overall', 2)">★</span><span onclick="setRating('overall', 3)">★</span><span onclick="setRating('overall', 4)">★</span><span onclick="setRating('overall', 5)">★</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Did it make you cough? 😮‍💨</label>
+            <select id="coughSelect">
+                <option value="Unknown">Select an option...</option>
+                <option value="Yes">Yes, quite a bit</option>
+                <option value="A little">Just a little</option>
+                <option value="No">No, very smooth</option>
+            </select>
+        </div>
+
+        <div>
+            <label style="font-weight: bold; color: #555;">Detailed Review</label>
+            <textarea id="reviewNotes" rows="3" placeholder="How did it feel? Good for sleep, working out, or chilling?"></textarea>
+        </div>
+
+        <button class="btn-save" onclick="saveData()">Save to Journal</button>
+        <button onclick="closeModal()" style="width:100%; margin-top:10px; background:none; border:none; color:#999; cursor:pointer; font-weight: bold;">Cancel</button>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. THE MASTER DATABASE SKELETON
+    // Paste your products in their respective sections below!
+    // ==========================================
+    const defaultProducts = [
+        
+        // --- NEVADA (NV) ---
+        { id: 101, name: "Blue Dream", type: "Flower 🥦", state: "NV", image: "https://placehold.co/600x400/4C9A2A/white?text=Blue+Dream" },
+        { id: 102, name: "Rythm GG4", type: "Flower 🥦", state: "NV", image: "https://placehold.co/600x400/388E3C/white?text=GG4" },
+        { id: 103, name: "Wyld Marionberry", type: "Edible 🍪", state: "NV", image: "https://placehold.co/600x400/8E24AA/white?text=Wyld+Gummies" },
+        { id: 104, name: "Select Elite Cliq", type: "Vape 💨", state: "NV", image: "https://placehold.co/600x400/FBC02D/white?text=Select+Cliq" },
+        { id: 105, name: "Nature's Chemistry Garlic Cookies", type: "Flower 🥦", state: "NV", image: "https://placehold.co/600x400/1B5E20/white?text=Garlic+Cookies" },
+        { id: 106, name: "Camp Rosin Disposable", type: "Vape 💨", state: "NV", image: "https://placehold.co/600x400/F57C00/white?text=Camp+Rosin" },
+        { id: 107, name: "Incredibles Peanut Budda", type: "Edible 🍪", state: "NV", image: "https://placehold.co/600x400/5D4037/white?text=Incredibles" },
+        { id: 108, name: "Polaris Head Cheese", type: "Flower 🥦", state: "NV", image: "https://placehold.co/600x400/33691E/white?text=Head+Cheese" },
+        { id: 109, name: "Cann Social Tonic", type: "Drink 🥤", state: "NV", image: "https://placehold.co/600x400/81C784/white?text=Cann+Drink" },
+        { id: 110, name: "City Trees Live Resin", type: "Vape 💨", state: "NV", image: "https://placehold.co/600x400/FFB300/white?text=City+Trees" },
+        { id: 111, name: "Virtue Diamond Dust", type: "Flower 🥦", state: "NV", image: "https://placehold.co/600x400/607D8B/white?text=Diamond+Dust" },
+        { id: 112, name: "Grown Rogue Apple Fritter", type: "Flower 🥦", state: "NV", image: "https://placehold.co/600x400/D32F2F/white?text=Apple+Fritter" },
+        { id: 113, name: "AiroPro Midnight Moon", type: "Vape 💨", state: "NV", image: "https://placehold.co/600x400/3F51B5/white?text=AiroPro" },
+        { id: 114, name: "Cheeba Chews Indica", type: "Edible 🍪", state: "NV", image: "https://placehold.co/600x400/4E342E/white?text=Cheeba+Chews" },
+        { id: 115, name: "Dogwalkers Mini Prerolls", type: "Preroll 🚬", state: "NV", image: "https://placehold.co/600x400/795548/white?text=Dogwalkers" },
+        { id: 116, name: "MPX Cured Resin", type: "Concentrate 🍯", state: "NV", image: "https://placehold.co/600x400/FFC107/white?text=MPX+Resin" },
+        { id: 117, name: "Presidential Moonrocks", type: "Preroll 🚬", state: "NV", image: "https://placehold.co/600x400/212121/white?text=Moonrocks" },
+        { id: 118, name: "Matrix NV Ripper", type: "Vape 💨", state: "NV", image: "https://placehold.co/600x400/000000/white?text=Matrix+Ripper" },
+        { id: 119, name: "Sip Elixirs Hurricane", type: "Drink 🥤", state: "NV", image: "https://placehold.co/600x400/E91E63/white?text=Sip+Elixir" },
+        { id: 120, name: "Kiva Camino Midnight", type: "Edible 🍪", state: "NV", image: "https://placehold.co/600x400/1A237E/white?text=Camino+Midnight" },
+        { id: 121, name: "Moxie Live Resin Cart", type: "Vape 💨", state: "NV", image: "https://placehold.co/600x400/FF9800/white?text=Moxie" },
+        { id: 122, name: "Fleur Fire Angel", type: "Flower 🥦", state: "NV", image: "https://placehold.co/600x400/E53935/white?text=Fire+Angel" },
+        { id: 123, name: "GLP Mac 1", type: "Flower 🥦", state: "NV", image: "https://placehold.co/600x400/8BC34A/white?text=Mac+1" },
+        { id: 124, name: "Stiiizy Watermelon Z", type: "Vape 💨", state: "NV", image: "https://placehold.co/600x400/D81B60/white?text=Stiiizy" },
+        { id: 125, name: "Tsunami Live Rosin", type: "Concentrate 🍯", state: "NV", image: "https://placehold.co/600x400/B2EBF2/white?text=Tsunami" },
+
+        // --- CALIFORNIA (CA) ---
+        { id: 201, name: "Alien Labs Biskante", type: "Flower 🥦", state: "CA", image: "https://placehold.co/600x400/4C9A2A/white?text=Alien+Labs" },
+        { id: 202, name: "Raw Garden Refined Resin", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/2E7D32/white?text=Raw+Garden" },
+        { id: 203, name: "Jeeter Juice Infused", type: "Preroll 🚬", state: "CA", image: "https://placehold.co/600x400/D81B60/white?text=Jeeter" },
+        { id: 204, name: "Kiva Camino Sleep", type: "Edible 🍪", state: "CA", image: "https://placehold.co/600x400/1A237E/white?text=Camino+Sleep" },
+        { id: 205, name: "Connected Gelato 41", type: "Flower 🥦", state: "CA", image: "https://placehold.co/600x400/7B1FA2/white?text=Gelato+41" },
+        { id: 206, name: "CBX Cereal Milk", type: "Flower 🥦", state: "CA", image: "https://placehold.co/600x400/FBC02D/white?text=Cereal+Milk" },
+        { id: 207, name: "710 Labs Live Rosin", type: "Concentrate 🍯", state: "CA", image: "https://placehold.co/600x400/FFECB3/white?text=710+Labs" },
+        { id: 208, name: "Lowell Smokes Pack", type: "Preroll 🚬", state: "CA", image: "https://placehold.co/600x400/5D4037/white?text=Lowell+Smokes" },
+        { id: 209, name: "PlugPlay Syndicate", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/000000/white?text=PlugPlay" },
+        { id: 210, name: "Kanha Peach Gummies", type: "Edible 🍪", state: "CA", image: "https://placehold.co/600x400/FFAB91/white?text=Kanha" },
+        { id: 211, name: "Fig Farms Animal Face", type: "Flower 🥦", state: "CA", image: "https://placehold.co/600x400/388E3C/white?text=Animal+Face" },
+        { id: 212, name: "Heavy Hitters Pineapple", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/F57C00/white?text=Heavy+Hitters" },
+        { id: 213, name: "Camino Sour Gummies", type: "Edible 🍪", state: "CA", image: "https://placehold.co/600x400/00BCD4/white?text=Camino+Sour" },
+        { id: 214, name: "Himalaya Live Resin", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/8D6E63/white?text=Himalaya" },
+        { id: 215, name: "Kushy Punch Sativa", type: "Edible 🍪", state: "CA", image: "https://placehold.co/600x400/E91E63/white?text=Kushy+Punch" },
+        { id: 216, name: "Jungle Boys WiFi Mints", type: "Flower 🥦", state: "CA", image: "https://placehold.co/600x400/1B5E20/white?text=Jungle+Boys" },
+        { id: 217, name: "Bloom Farms CBD", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/81C784/white?text=Bloom+Farms" },
+        { id: 218, name: "Papa & Barkley Tincture", type: "Tincture 💧", state: "CA", image: "https://placehold.co/600x400/4CAF50/white?text=Papa+Barkley" },
+        { id: 219, name: "West Coast Cure Pen", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/212121/white?text=WCC" },
+        { id: 220, name: "Care By Design 1:1", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/009688/white?text=Care+By+Design" },
+        { id: 221, name: "Maven Genetics Blue", type: "Flower 🥦", state: "CA", image: "https://placehold.co/600x400/1976D2/white?text=Maven" },
+        { id: 222, name: "Kurvana ASCND", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/FFC107/white?text=Kurvana" },
+        { id: 223, name: "Big Pete's Cookies", type: "Edible 🍪", state: "CA", image: "https://placehold.co/600x400/8D6E63/white?text=Big+Petes" },
+        { id: 224, name: "Supherb Melted Diamonds", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/9C27B0/white?text=Supherb" },
+        { id: 225, name: "Kingpen Gelato", type: "Vape 💨", state: "CA", image: "https://placehold.co/600x400/000000/white?text=Kingpen" },
+
+        // --- COLORADO (CO) ---
+        { id: 301, name: "Wana Sour Gummies", type: "Edible 🍪", state: "CO", image: "https://placehold.co/600x400/E91E63/white?text=Wana" },
+        { id: 302, name: "Green Dot Black Label", type: "Vape 💨", state: "CO", image: "https://placehold.co/600x400/212121/white?text=Green+Dot" },
+        { id: 303, name: "Lazercat Rosin Lava", type: "Concentrate 🍯", state: "CO", image: "https://placehold.co/600x400/FF5722/white?text=Lazercat" },
+        { id: 304, name: "Dialed In Liquid Gummies", type: "Edible 🍪", state: "CO", image: "https://placehold.co/600x400/00ACC1/white?text=Dialed+In" },
+        { id: 305, name: "Veritas Sour Diesel", type: "Flower 🥦", state: "CO", image: "https://placehold.co/600x400/FFA000/white?text=Veritas" },
+        { id: 306, name: "Keef Cola Blue Razz", type: "Drink 🥤", state: "CO", image: "https://placehold.co/600x400/0288D1/white?text=Keef+Cola" },
+        { id: 307, name: "Olio Live Rosin", type: "Concentrate 🍯", state: "CO", image: "https://placehold.co/600x400/FFEB3B/white?text=Olio" },
+        { id: 308, name: "Snaxland Gary Payton", type: "Flower 🥦", state: "CO", image: "https://placehold.co/600x400/1B5E20/white?text=Snaxland" },
+        { id: 309, name: "Natty Rems Live Resin", type: "Vape 💨", state: "CO", image: "https://placehold.co/600x400/795548/white?text=Natty+Rems" },
+        { id: 310, name: "Binske Chocolate", type: "Edible 🍪", state: "CO", image: "https://placehold.co/600x400/3E2723/white?text=Binske" },
+        { id: 311, name: "710 Labs Percy Rosin", type: "Concentrate 🍯", state: "CO", image: "https://placehold.co/600x400/FFF176/white?text=710+Percy" },
+        { id: 312, name: "Kaviar Infused Preroll", type: "Preroll 🚬", state: "CO", image: "https://placehold.co/600x400/424242/white?text=Kaviar" },
+        { id: 313, name: "Harmony Extracts Sauce", type: "Concentrate 🍯", state: "CO", image: "https://placehold.co/600x400/FF9800/white?text=Harmony" },
+        { id: 314, name: "Locol Love Super Boof", type: "Flower 🥦", state: "CO", image: "https://placehold.co/600x400/E91E63/white?text=Locol+Love" },
+        { id: 315, name: "Evolab Alchemy", type: "Vape 💨", state: "CO", image: "https://placehold.co/600x400/9C27B0/white?text=Evolab" },
+        { id: 316, name: "Ripple Dissolvable", type: "Edible 🍪", state: "CO", image: "https://placehold.co/600x400/03A9F4/white?text=Ripple" },
+        { id: 317, name: "Viola Live Resin", type: "Concentrate 🍯", state: "CO", image: "https://placehold.co/600x400/8E24AA/white?text=Viola" },
+        { id: 318, name: "Willie's Reserve", type: "Flower 🥦", state: "CO", image: "https://placehold.co/600x400/388E3C/white?text=Willies" },
+        { id: 319, name: "Coda Signature Truffles", type: "Edible 🍪", state: "CO", image: "https://placehold.co/600x400/5D4037/white?text=Coda" },
+        { id: 320, name: "Apothecary Extracts", type: "Concentrate 🍯", state: "CO", image: "https://placehold.co/600x400/FFC107/white?text=Apothecary" },
+        { id: 321, name: "Sano Gardens Aqua", type: "Vape 💨", state: "CO", image: "https://placehold.co/600x400/00BCD4/white?text=Sano" },
+        { id: 322, name: "Cherry Colorado Mac", type: "Flower 🥦", state: "CO", image: "https://placehold.co/600x400/D32F2F/white?text=Cherry" },
+        { id: 323, name: "Good Chemistry Blue", type: "Flower 🥦", state: "CO", image: "https://placehold.co/600x400/1976D2/white?text=Good+Chem" },
+        { id: 324, name: "Pax Era Pod", type: "Vape 💨", state: "CO", image: "https://placehold.co/600x400/9E9E9E/white?text=Pax" },
+        { id: 325, name: "Seed & Smith Dart", type: "Vape 💨", state: "CO", image: "https://placehold.co/600x400/F57C00/white?text=Seed+Smith" },
+
+        // --- WASHINGTON (WA) ---
+        { id: 401, name: "Phat Panda Trophy Wife", type: "Flower 🥦", state: "WA", image: "https://placehold.co/600x400/1B5E20/white?text=Phat+Panda" },
+        { id: 402, name: "Mfused Strain Specific", type: "Vape 💨", state: "WA", image: "https://placehold.co/600x400/512DA8/white?text=Mfused" },
+        { id: 403, name: "Smokiez Watermelon", type: "Edible 🍪", state: "WA", image: "https://placehold.co/600x400/C2185B/white?text=Smokiez" },
+        { id: 404, name: "Gabriel Sherbet", type: "Flower 🥦", state: "WA", image: "https://placehold.co/600x400/7B1FA2/white?text=Gabriel" },
+        { id: 405, name: "Crystal Clear Cart", type: "Vape 💨", state: "WA", image: "https://placehold.co/600x400/00BCD4/white?text=Crystal+Clear" },
+        { id: 406, name: "Major Volcanic Drink", type: "Drink 🥤", state: "WA", image: "https://placehold.co/600x400/F44336/white?text=Major" },
+        { id: 407, name: "Dabstract Live Resin", type: "Concentrate 🍯", state: "WA", image: "https://placehold.co/600x400/FFC107/white?text=Dabstract" },
+        { id: 408, name: "Freddy's Fuego", type: "Flower 🥦", state: "WA", image: "https://placehold.co/600x400/D32F2F/white?text=Freddys" },
+        { id: 409, name: "Fairwinds Tincture", type: "Tincture 💧", state: "WA", image: "https://placehold.co/600x400/4CAF50/white?text=Fairwinds" },
+        { id: 410, name: "Wyld Raspberry", type: "Edible 🍪", state: "WA", image: "https://placehold.co/600x400/E91E63/white?text=Wyld+Raspberry" },
+        { id: 411, name: "Avitas Live Resin", type: "Vape 💨", state: "WA", image: "https://placehold.co/600x400/795548/white?text=Avitas" },
+        { id: 412, name: "Ceres CBD Balm", type: "Topical 🧴", state: "WA", image: "https://placehold.co/600x400/81C784/white?text=Ceres" },
+        { id: 413, name: "Dawg Star Flower", type: "Flower 🥦", state: "WA", image: "https://placehold.co/600x400/1A237E/white?text=Dawg+Star" },
+        { id: 414, name: "Oleum Extracts", type: "Concentrate 🍯", state: "WA", image: "https://placehold.co/600x400/FF9800/white?text=Oleum" },
+        { id: 415, name: "Artizen Dutchberry", type: "Flower 🥦", state: "WA", image: "https://placehold.co/600x400/9C27B0/white?text=Artizen" },
+        { id: 416, name: "Pioneer Squares", type: "Edible 🍪", state: "WA", image: "https://placehold.co/600x400/FF5722/white?text=Pioneer" },
+        { id: 417, name: "Virginia Co Preroll", type: "Preroll 🚬", state: "WA", image: "https://placehold.co/600x400/212121/white?text=Virginia+Co" },
+        { id: 418, name: "Secret Gardens", type: "Flower 🥦", state: "WA", image: "https://placehold.co/600x400/4CAF50/white?text=Secret+Gardens" },
+        { id: 419, name: "Plaid Jacket Flower", type: "Flower 🥦", state: "WA", image: "https://placehold.co/600x400/E53935/white?text=Plaid+Jacket" },
+        { id: 420, name: "Green Revolution", type: "Tincture 💧", state: "WA", image: "https://placehold.co/600x400/8BC34A/white?text=Green+Rev" },
+        { id: 421, name: "Skagit Organics", type: "Concentrate 🍯", state: "WA", image: "https://placehold.co/600x400/388E3C/white?text=Skagit" },
+        { id: 422, name: "Marmas Candy", type: "Edible 🍪", state: "WA", image: "https://placehold.co/600x400/FFEB3B/white?text=Marmas" },
+        { id: 423, name: "Gold Leaf Gardens", type: "Flower 🥦", state: "WA", image: "https://placehold.co/600x400/FBC02D/white?text=Gold+Leaf" },
+        { id: 424, name: "Bodhi High Vape", type: "Vape 💨", state: "WA", image: "https://placehold.co/600x400/3F51B5/white?text=Bodhi+High" },
+        { id: 425, name: "Liberty Reach", type: "Flower 🥦", state: "WA", image: "https://placehold.co/600x400/0288D1/white?text=Liberty" },
+
+        // --- ALASKA (AK) ---
+        { id: 501, name: "Good Titrations Live Resin", type: "Vape 💨", state: "AK", image: "https://placehold.co/600x400/FFC107/white?text=Good+Titrations" },
+        { id: 502, name: "Alaskan Leaf Northern Lights", type: "Flower 🥦", state: "AK", image: "https://placehold.co/600x400/1B5E20/white?text=Northern+Lights" },
+        { id: 503, name: "Moosedelicious Gummies", type: "Edible 🍪", state: "AK", image: "https://placehold.co/600x400/E91E63/white?text=Moosedelicious" },
+        { id: 504, name: "Cold Creek Extract Sauce", type: "Extract 🧪", state: "AK", image: "https://placehold.co/600x400/FF9800/white?text=Cold+Creek" },
+        { id: 505, name: "AK Frost Preroll", type: "Preroll 🚬", state: "AK", image: "https://placehold.co/600x400/424242/white?text=AK+Frost" },
+        { id: 506, name: "Midnight Sun Sour Diesel", type: "Flower 🥦", state: "AK", image: "https://placehold.co/600x400/388E3C/white?text=Midnight+Sun" },
+        { id: 507, name: "Denali Dispensaries Blue Dream", type: "Flower 🥦", state: "AK", image: "https://placehold.co/600x400/1976D2/white?text=Denali+Dream" },
+        { id: 508, name: "Aurora Extracts Shatter", type: "Concentrate 🍯", state: "AK", image: "https://placehold.co/600x400/FFB300/white?text=Aurora+Extracts" },
+        { id: 509, name: "Glacier Valley CBD", type: "Tincture 💧", state: "AK", image: "https://placehold.co/600x400/03A9F4/white?text=Glacier+Valley" },
+        { id: 510, name: "Frontier Farms GG4", type: "Flower 🥦", state: "AK", image: "https://placehold.co/600x400/2E7D32/white?text=Frontier+Farms" },
+        { id: 511, name: "Greatland Ganja Wedding Cake", type: "Flower 🥦", state: "AK", image: "https://placehold.co/600x400/F48FB1/white?text=Greatland+Ganja" },
+        { id: 512, name: "Arctic Bakery Brownies", type: "Edible 🍪", state: "AK", image: "https://placehold.co/600x400/5D4037/white?text=Arctic+Bakery" },
+        { id: 513, name: "Tundra Botanicals THC Drop", type: "Tincture 💧", state: "AK", image: "https://placehold.co/600x400/4CAF50/white?text=Tundra+Botanicals" },
+        { id: 514, name: "Borealis Blunts", type: "Preroll 🚬", state: "AK", image: "https://placehold.co/600x400/795548/white?text=Borealis+Blunts" },
+        { id: 515, name: "Matanuska Thunder Fuck", type: "Flower 🥦", state: "AK", image: "https://placehold.co/600x400/1B5E20/white?text=Matanuska" },
+        { id: 516, name: "Kenai Kush Cartridge", type: "Vape 💨", state: "AK", image: "https://placehold.co/600x400/9E9E9E/white?text=Kenai+Kush" },
+        { id: 517, name: "Susitna Sweets", type: "Edible 🍪", state: "AK", image: "https://placehold.co/600x400/D81B60/white?text=Susitna+Sweets" },
+        { id: 518, name: "Top of the World Resin", type: "Concentrate 🍯", state: "AK", image: "https://placehold.co/600x400/FFCA28/white?text=Top+of+World" },
+        { id: 519, name: "Polar Bear Punch", type: "Flower 🥦", state: "AK", image: "https://placehold.co/600x400/8E24AA/white?text=Polar+Bear" },
+        { id: 520, name: "Last Frontier Lemon Haze", type: "Flower 🥦", state: "AK", image: "https://placehold.co/600x400/FFEB3B/white?text=Last+Frontier" },
+        { id: 521, name: "Kodiak Kush Pack", type: "Preroll 🚬", state: "AK", image: "https://placehold.co/600x400/3E2723/white?text=Kodiak+Kush" },
+        { id: 522, name: "Anchorage Alchemy Pod", type: "Vape 💨", state: "AK", image: "https://placehold.co/600x400/000000/white?text=Anchorage+Alchemy" },
+        { id: 523, name: "Northern Lights Lozenges", type: "Edible 🍪", state: "AK", image: "https://placehold.co/600x400/00BCD4/white?text=Lozenges" },
+        { id: 524, name: "Fireweed Farms Jack Herer", type: "Flower 🥦", state: "AK", image: "https://placehold.co/600x400/4C9A2A/white?text=Fireweed+Farms" },
+        { id: 525, name: "Alaskan Amber Sauce", type: "Extract 🧪", state: "AK", image: "https://placehold.co/600x400/FF6F00/white?text=Alaskan+Amber" },
+
+        // --- ARIZONA (AZ) ---
+        { id: 601, name: "Grow Sciences Rosin", type: "Concentrate 🍯", state: "AZ", image: "https://placehold.co/600x400/FBC02D/white?text=Grow+Sciences" },
+        { id: 602, name: "Sonoran Roots Kush Mints", type: "Flower 🥦", state: "AZ", image: "https://placehold.co/600x400/388E3C/white?text=Sonoran+Roots" },
+        { id: 603, name: "Ogeez Krush Gummies", type: "Edible 🍪", state: "AZ", image: "https://placehold.co/600x400/9C27B0/white?text=Ogeez" },
+        { id: 604, name: "Timeless Vapes", type: "Vape 💨", state: "AZ", image: "https://placehold.co/600x400/212121/white?text=Timeless" },
+        { id: 605, name: "Alien Labs Area 41", type: "Flower 🥦", state: "AZ", image: "https://placehold.co/600x400/4C9A2A/white?text=Alien+Labs" },
+        { id: 606, name: "Shango Lumpy Space Princess", type: "Flower 🥦", state: "AZ", image: "https://placehold.co/600x400/8E24AA/white?text=Shango" },
+        { id: 607, name: "Item 9 Labs Apollo Pod", type: "Vape 💨", state: "AZ", image: "https://placehold.co/600x400/607D8B/white?text=Item+9+Labs" },
+        { id: 608, name: "Wana Brands Sour Gummies", type: "Edible 🍪", state: "AZ", image: "https://placehold.co/600x400/E91E63/white?text=Wana+Brands" },
+        { id: 609, name: "Aeriz Mac 1", type: "Flower 🥦", state: "AZ", image: "https://placehold.co/600x400/1B5E20/white?text=Aeriz+Mac+1" },
+        { id: 610, name: "Tru Med OG Kush", type: "Flower 🥦", state: "AZ", image: "https://placehold.co/600x400/4CAF50/white?text=Tru+Med" },
+        { id: 611, name: "PuraEarth Tincture", type: "Tincture 💧", state: "AZ", image: "https://placehold.co/600x400/009688/white?text=PuraEarth" },
+        { id: 612, name: "MPX Cured Resin", type: "Extract 🧪", state: "AZ", image: "https://placehold.co/600x400/FFC107/white?text=MPX+Resin" },
+        { id: 613, name: "Kiva Camino AZ", type: "Edible 🍪", state: "AZ", image: "https://placehold.co/600x400/1A237E/white?text=Kiva+Camino" },
+        { id: 614, name: "Select Elite AZ", type: "Vape 💨", state: "AZ", image: "https://placehold.co/600x400/FF9800/white?text=Select+Elite" },
+        { id: 615, name: "High Grade AZ Preroll", type: "Preroll 🚬", state: "AZ", image: "https://placehold.co/600x400/795548/white?text=High+Grade" },
+        { id: 616, name: "Abundant Organics Tie Dye", type: "Flower 🥦", state: "AZ", image: "https://placehold.co/600x400/E53935/white?text=Abundant+Organics" },
+        { id: 617, name: "Copperstate Farms Blue Dream", type: "Flower 🥦", state: "AZ", image: "https://placehold.co/600x400/1976D2/white?text=Copperstate" },
+        { id: 618, name: "Baked Bros Syrup", type: "Edible 🍪", state: "AZ", image: "https://placehold.co/600x400/F57C00/white?text=Baked+Bros" },
+        { id: 619, name: "Drip Oils + Extracts", type: "Concentrate 🍯", state: "AZ", image: "https://placehold.co/600x400/FFB300/white?text=Drip+Oils" },
+        { id: 620, name: "Canamo Concentrates Shatter", type: "Extract 🧪", state: "AZ", image: "https://placehold.co/600x400/FFCA28/white?text=Canamo" },
+        { id: 621, name: "Genesis Bioceuticals", type: "Flower 🥦", state: "AZ", image: "https://placehold.co/600x400/8BC34A/white?text=Genesis" },
+        { id: 622, name: "Dutchie AZ Prerolls", type: "Preroll 🚬", state: "AZ", image: "https://placehold.co/600x400/424242/white?text=Dutchie+Prerolls" },
+        { id: 623, name: "Sublime Brands Caramels", type: "Edible 🍪", state: "AZ", image: "https://placehold.co/600x400/5D4037/white?text=Sublime+Brands" },
+        { id: 624, name: "Desert Rose Purple Punch", type: "Flower 🥦", state: "AZ", image: "https://placehold.co/600x400/9C27B0/white?text=Desert+Rose" },
+        { id: 625, name: "Vapen Clear Cartridge", type: "Vape 💨", state: "AZ", image: "https://placehold.co/600x400/03A9F4/white?text=Vapen+Clear" },
+
+        // --- CONNECTICUT (CT) ---
+        { id: 701, name: "AGL Hybrid Flower", type: "Flower 🥦", state: "CT", image: "https://placehold.co/600x400/4CAF50/white?text=AGL+Hybrid" },
+        { id: 702, name: "Theraplant Extract", type: "Extract 🧪", state: "CT", image: "https://placehold.co/600x400/FF9800/white?text=Theraplant" },
+        { id: 703, name: "CTPharma Tincture", type: "Tincture 💧", state: "CT", image: "https://placehold.co/600x400/03A9F4/white?text=CTPharma" },
+        { id: 704, name: "Curaleaf Select Vape", type: "Vape 💨", state: "CT", image: "https://placehold.co/600x400/F57C00/white?text=Select+Vape" },
+        { id: 705, name: "Buzzed Chocolates", type: "Edible 🍪", state: "CT", image: "https://placehold.co/600x400/5D4037/white?text=Buzzed" },
+        { id: 706, name: "Affinity Grow Sativa", type: "Flower 🥦", state: "CT", image: "https://placehold.co/600x400/388E3C/white?text=Affinity+Grow" },
+        { id: 707, name: "Luva Gummies", type: "Edible 🍪", state: "CT", image: "https://placehold.co/600x400/E91E63/white?text=Luva+Gummies" },
+        { id: 708, name: "Fine Fettle Preroll", type: "Preroll 🚬", state: "CT", image: "https://placehold.co/600x400/795548/white?text=Fine+Fettle" },
+        { id: 709, name: "Sweetspot Concentrates", type: "Concentrate 🍯", state: "CT", image: "https://placehold.co/600x400/FFC107/white?text=Sweetspot" },
+        { id: 710, name: "Still River Wellness CBD", type: "Tincture 💧", state: "CT", image: "https://placehold.co/600x400/4C9A2A/white?text=Still+River" },
+        { id: 711, name: "Nutmeg State Kush", type: "Flower 🥦", state: "CT", image: "https://placehold.co/600x400/1B5E20/white?text=Nutmeg+State" },
+        { id: 712, name: "Charter Oak Extracts", type: "Extract 🧪", state: "CT", image: "https://placehold.co/600x400/FFB300/white?text=Charter+Oak" },
+        { id: 713, name: "Thames Valley Cartridge", type: "Vape 💨", state: "CT", image: "https://placehold.co/600x400/9E9E9E/white?text=Thames+Valley" },
+        { id: 714, name: "CT Shoreline Sour Diesel", type: "Flower 🥦", state: "CT", image: "https://placehold.co/600x400/8BC34A/white?text=Shoreline+Diesel" },
+        { id: 715, name: "Elm City Edibles", type: "Edible 🍪", state: "CT", image: "https://placehold.co/600x400/8E24AA/white?text=Elm+City" },
+        { id: 716, name: "Bluepoint Wellness Preroll", type: "Preroll 🚬", state: "CT", image: "https://placehold.co/600x400/1A237E/white?text=Bluepoint" },
+        { id: 717, name: "Willow Brook Farms", type: "Flower 🥦", state: "CT", image: "https://placehold.co/600x400/2E7D32/white?text=Willow+Brook" },
+        { id: 718, name: "Hartford Haze", type: "Flower 🥦", state: "CT", image: "https://placehold.co/600x400/00BCD4/white?text=Hartford+Haze" },
+        { id: 719, name: "Constitution Concentrates", type: "Concentrate 🍯", state: "CT", image: "https://placehold.co/600x400/FFCA28/white?text=Constitution" },
+        { id: 720, name: "Bridgeport Botanicals", type: "Tincture 💧", state: "CT", image: "https://placehold.co/600x400/009688/white?text=Bridgeport" },
+        { id: 721, name: "Mystic Mints", type: "Edible 🍪", state: "CT", image: "https://placehold.co/600x400/00ACC1/white?text=Mystic+Mints" },
+        { id: 722, name: "Stamford Sativa Cart", type: "Vape 💨", state: "CT", image: "https://placehold.co/600x400/FF7043/white?text=Stamford+Cart" },
+        { id: 723, name: "New Haven Northern Lights", type: "Flower 🥦", state: "CT", image: "https://placehold.co/600x400/1565C0/white?text=New+Haven" },
+        { id: 724, name: "Yankee Extracts Sauce", type: "Extract 🧪", state: "CT", image: "https://placehold.co/600x400/F9A825/white?text=Yankee+Extracts" },
+        { id: 725, name: "Danbury Dream Preroll", type: "Preroll 🚬", state: "CT", image: "https://placehold.co/600x400/424242/white?text=Danbury+Dream" },
+
+        // --- DELAWARE (DE) ---
+        { id: 801, name: "First State Compassion", type: "Flower 🥦", state: "DE", image: "https://placehold.co/600x400/1B5E20/white?text=First+State" },
+        { id: 802, name: "Columbia Care Vape", type: "Vape 💨", state: "DE", image: "https://placehold.co/600x400/1976D2/white?text=Columbia+Care" },
+        { id: 803, name: "Fresh DE Preroll", type: "Preroll 🚬", state: "DE", image: "https://placehold.co/600x400/795548/white?text=Fresh+DE" },
+        { id: 804, name: "FarmaceuticalRX Extract", type: "Extract 🧪", state: "DE", image: "https://placehold.co/600x400/FFC107/white?text=FarmaceuticalRX" },
+        { id: 805, name: "Delaware Edibles Co", type: "Edible 🍪", state: "DE", image: "https://placehold.co/600x400/E91E63/white?text=DE+Edibles" },
+        { id: 806, name: "The Botanist Cartridge", type: "Vape 💨", state: "DE", image: "https://placehold.co/600x400/4CAF50/white?text=The+Botanist" },
+        { id: 807, name: "Kynd Sativa Flower", type: "Flower 🥦", state: "DE", image: "https://placehold.co/600x400/388E3C/white?text=Kynd+Sativa" },
+        { id: 808, name: "Valhalla Soft Lozenges", type: "Edible 🍪", state: "DE", image: "https://placehold.co/600x400/9C27B0/white?text=Valhalla" },
+        { id: 809, name: "Grassroots RSO", type: "Extract 🧪", state: "DE", image: "https://placehold.co/600x400/F57C00/white?text=Grassroots+RSO" },
+        { id: 810, name: "Select Bites", type: "Edible 🍪", state: "DE", image: "https://placehold.co/600x400/03A9F4/white?text=Select+Bites" },
+        { id: 811, name: "Cannabist Preroll Pack", type: "Preroll 🚬", state: "DE", image: "https://placehold.co/600x400/5D4037/white?text=Cannabist+Pack" },
+        { id: 812, name: "Gleaf Black Label Sauce", type: "Concentrate 🍯", state: "DE", image: "https://placehold.co/600x400/FFB300/white?text=Gleaf+Black" },
+        { id: 813, name: "Tyson 2.0 Toad Flower", type: "Flower 🥦", state: "DE", image: "https://placehold.co/600x400/D32F2F/white?text=Tyson+2.0" },
+        { id: 814, name: "Classix Vape Pen", type: "Vape 💨", state: "DE", image: "https://placehold.co/600x400/212121/white?text=Classix+Vape" },
+        { id: 815, name: "Hedy Fruit Chews", type: "Edible 🍪", state: "DE", image: "https://placehold.co/600x400/FF5252/white?text=Hedy+Fruit" },
+        { id: 816, name: "Triple Seven Indica", type: "Flower 🥦", state: "DE", image: "https://placehold.co/600x400/3F51B5/white?text=Triple+Seven" },
+        { id: 817, name: "Amber Diamond Extract", type: "Extract 🧪", state: "DE", image: "https://placehold.co/600x400/FFCA28/white?text=Amber+Diamond" },
+        { id: 818, name: "Seed & Strain Tincture", type: "Tincture 💧", state: "DE", image: "https://placehold.co/600x400/009688/white?text=Seed+Strain" },
+        { id: 819, name: "Nature's Heritage Flower", type: "Flower 🥦", state: "DE", image: "https://placehold.co/600x400/2E7D32/white?text=Natures+Heritage" },
+        { id: 820, name: "AiroPro DE Pod", type: "Vape 💨", state: "DE", image: "https://placehold.co/600x400/607D8B/white?text=AiroPro+DE" },
+        { id: 821, name: "Wana DE Sour Gummies", type: "Edible 🍪", state: "DE", image: "https://placehold.co/600x400/E91E63/white?text=Wana+DE" },
+        { id: 822, name: "Cresco Rest Rosin", type: "Concentrate 🍯", state: "DE", image: "https://placehold.co/600x400/1A237E/white?text=Cresco+Rest" },
+        { id: 823, name: "Rythm Energize Preroll", type: "Preroll 🚬", state: "DE", image: "https://placehold.co/600x400/FF7043/white?text=Rythm+Energize" },
+        { id: 824, name: "Good News Day Pen", type: "Vape 💨", state: "DE", image: "https://placehold.co/600x400/FBC02D/white?text=Good+News" },
+        { id: 825, name: "Remedi Sleep Drops", type: "Tincture 💧", state: "DE", image: "https://placehold.co/600x400/8E24AA/white?text=Remedi+Sleep" },
+
+        // --- ILLINOIS (IL) ---
+        { id: 901, name: "Revolution Floracal", type: "Flower 🥦", state: "IL", image: "https://placehold.co/600x400/388E3C/white?text=Revolution" },
+        { id: 902, name: "Cresco Liquid Live Resin", type: "Vape 💨", state: "IL", image: "https://placehold.co/600x400/FF5722/white?text=Cresco+LLR" },
+        { id: 903, name: "Mindy's Chef Gummies", type: "Edible 🍪", state: "IL", image: "https://placehold.co/600x400/00BCD4/white?text=Mindys" },
+        { id: 904, name: "Aeriz FSHO", type: "Extract 🧪", state: "IL", image: "https://placehold.co/600x400/9C27B0/white?text=Aeriz+FSHO" },
+        { id: 905, name: "Dogwalkers Preroll", type: "Preroll 🚬", state: "IL", image: "https://placehold.co/600x400/5D4037/white?text=Dogwalkers" },
+        { id: 906, name: "Rythm Brownie Scout", type: "Flower 🥦", state: "IL", image: "https://placehold.co/600x400/4E342E/white?text=Rythm+Brownie" },
+        { id: 907, name: "Verano Essence Preroll", type: "Preroll 🚬", state: "IL", image: "https://placehold.co/600x400/212121/white?text=Verano+Essence" },
+        { id: 908, name: "FloraCal Rosin", type: "Concentrate 🍯", state: "IL", image: "https://placehold.co/600x400/FFB300/white?text=FloraCal+Rosin" },
+        { id: 909, name: "PTS Pure CBD Drops", type: "Tincture 💧", state: "IL", image: "https://placehold.co/600x400/03A9F4/white?text=PTS+Pure" },
+        { id: 910, name: "Ozone Blue Zkittlez", type: "Vape 💨", state: "IL", image: "https://placehold.co/600x400/1976D2/white?text=Ozone+Zkittlez" },
+        { id: 911, name: "Matter Meltdown", type: "Flower 🥦", state: "IL", image: "https://placehold.co/600x400/8BC34A/white?text=Matter" },
+        { id: 912, name: "High Supply Popcorn", type: "Flower 🥦", state: "IL", image: "https://placehold.co/600x400/4CAF50/white?text=High+Supply" },
+        { id: 913, name: "Wana Mango Sativa", type: "Edible 🍪", state: "IL", image: "https://placehold.co/600x400/F57C00/white?text=Wana+Mango" },
+        { id: 914, name: "Wyld Elderberry Gummies", type: "Edible 🍪", state: "IL", image: "https://placehold.co/600x400/8E24AA/white?text=Wyld+Elderberry" },
+        { id: 915, name: "Kiva Camino IL", type: "Edible 🍪", state: "IL", image: "https://placehold.co/600x400/1A237E/white?text=Kiva+Camino" },
+        { id: 916, name: "Nature's Grace Chocolate", type: "Edible 🍪", state: "IL", image: "https://placehold.co/600x400/3E2723/white?text=Natures+Grace" },
+        { id: 917, name: "Bedford Grow Extract", type: "Extract 🧪", state: "IL", image: "https://placehold.co/600x400/FFC107/white?text=Bedford+Grow" },
+        { id: 918, name: "UpNorth Humboldt Durban", type: "Flower 🥦", state: "IL", image: "https://placehold.co/600x400/1B5E20/white?text=UpNorth" },
+        { id: 919, name: "Innocent Mints", type: "Edible 🍪", state: "IL", image: "https://placehold.co/600x400/B2EBF2/white?text=Innocent+Mints" },
+        { id: 920, name: "Superflux Live Resin", type: "Concentrate 🍯", state: "IL", image: "https://placehold.co/600x400/FF9800/white?text=Superflux" },
+        { id: 921, name: "NuEra Bubble Hash", type: "Extract 🧪", state: "IL", image: "https://placehold.co/600x400/795548/white?text=NuEra+Hash" },
+        { id: 922, name: "Grassroots Diamond Sauce", type: "Concentrate 🍯", state: "IL", image: "https://placehold.co/600x400/FFCA28/white?text=Grassroots" },
+        { id: 923, name: "Good News Me Time", type: "Vape 💨", state: "IL", image: "https://placehold.co/600x400/607D8B/white?text=Good+News" },
+        { id: 924, name: "Encore Edibles Caramels", type: "Edible 🍪", state: "IL", image: "https://placehold.co/600x400/D84315/white?text=Encore+Edibles" },
+        { id: 925, name: "IESO Sweet Pea", type: "Flower 🥦", state: "IL", image: "https://placehold.co/600x400/D32F2F/white?text=IESO" },
+
+        // --- MAINE (ME) ---
+        { id: 1001, name: "Hazy Hill Pineapple", type: "Flower 🥦", state: "ME", image: "https://placehold.co/600x400/8BC34A/white?text=Hazy+Hill" },
+        { id: 1002, name: "Maine Craft Cannabis", type: "Flower 🥦", state: "ME", image: "https://placehold.co/600x400/2E7D32/white?text=Maine+Craft" },
+        { id: 1003, name: "Salty Cultivation Rosin", type: "Concentrate 🍯", state: "ME", image: "https://placehold.co/600x400/FBC02D/white?text=Salty+Rosin" },
+        { id: 1004, name: "SeaWeed Co Cartridge", type: "Vape 💨", state: "ME", image: "https://placehold.co/600x400/009688/white?text=SeaWeed+Co" },
+        { id: 1005, name: "Paul's Boutique Edible", type: "Edible 🍪", state: "ME", image: "https://placehold.co/600x400/D32F2F/white?text=Pauls+Boutique" },
+        { id: 1006, name: "Kind Farms Chocolate", type: "Edible 🍪", state: "ME", image: "https://placehold.co/600x400/4E342E/white?text=Kind+Farms" },
+        { id: 1007, name: "Rugged Roots Preroll", type: "Preroll 🚬", state: "ME", image: "https://placehold.co/600x400/5D4037/white?text=Rugged+Roots" },
+        { id: 1008, name: "Firefly Organics Cookies", type: "Flower 🥦", state: "ME", image: "https://placehold.co/600x400/1B5E20/white?text=Firefly+Organics" },
+        { id: 1009, name: "Wisely Hash Rosin", type: "Concentrate 🍯", state: "ME", image: "https://placehold.co/600x400/FFB300/white?text=Wisely+Rosin" },
+        { id: 1010, name: "Sweet Dirt Tincture", type: "Tincture 💧", state: "ME", image: "https://placehold.co/600x400/03A9F4/white?text=Sweet+Dirt" },
+        { id: 1011, name: "Gele High CBD Flower", type: "Flower 🥦", state: "ME", image: "https://placehold.co/600x400/4CAF50/white?text=Gele+Flower" },
+        { id: 1012, name: "Ripple Wellness Vape", type: "Vape 💨", state: "ME", image: "https://placehold.co/600x400/1976D2/white?text=Ripple+Wellness" },
+        { id: 1013, name: "Casco Bay Extracts", type: "Extract 🧪", state: "ME", image: "https://placehold.co/600x400/FF9800/white?text=Casco+Bay" },
+        { id: 1014, name: "Pine Tree Glass Syringe", type: "Extract 🧪", state: "ME", image: "https://placehold.co/600x400/FFCA28/white?text=Pine+Tree" },
+        { id: 1015, name: "East Coast Cure Prerolls", type: "Preroll 🚬", state: "ME", image: "https://placehold.co/600x400/795548/white?text=East+Coast+Cure" },
+        { id: 1016, name: "Blossom Rosin Gummies", type: "Edible 🍪", state: "ME", image: "https://placehold.co/600x400/E91E63/white?text=Blossom+Gummies" },
+        { id: 1017, name: "High Road Edibles ME", type: "Edible 🍪", state: "ME", image: "https://placehold.co/600x400/F48FB1/white?text=High+Road" },
+        { id: 1018, name: "Jar Co Sativa Pod", type: "Vape 💨", state: "ME", image: "https://placehold.co/600x400/212121/white?text=Jar+Co" },
+        { id: 1019, name: "Mystique of Maine", type: "Tincture 💧", state: "ME", image: "https://placehold.co/600x400/8E24AA/white?text=Mystique" },
+        { id: 1020, name: "Blue Sky Extract", type: "Extract 🧪", state: "ME", image: "https://placehold.co/600x400/00BCD4/white?text=Blue+Sky" },
+        { id: 1021, name: "Green Truck Farms", type: "Flower 🥦", state: "ME", image: "https://placehold.co/600x400/388E3C/white?text=Green+Truck" },
+        { id: 1022, name: "Tops Farm Reserve", type: "Flower 🥦", state: "ME", image: "https://placehold.co/600x400/4C9A2A/white?text=Tops+Farm" },
+        { id: 1023, name: "Shannon's Best Diamonds", type: "Concentrate 🍯", state: "ME", image: "https://placehold.co/600x400/FFD54F/white?text=Shannons+Best" },
+        { id: 1024, name: "Native Relief Balm", type: "Tincture 💧", state: "ME", image: "https://placehold.co/600x400/81C784/white?text=Native+Relief" },
+        { id: 1025, name: "Northern Lights ME", type: "Flower 🥦", state: "ME", image: "https://placehold.co/600x400/1565C0/white?text=Northern+Lights" },
+
+        // --- MARYLAND (MD) ---
+        { id: 1101, name: "Culta Cookies", type: "Flower 🥦", state: "MD", image: "https://placehold.co/600x400/1565C0/white?text=Culta" },
+        { id: 1102, name: "Curio Wellness Tincture", type: "Tincture 💧", state: "MD", image: "https://placehold.co/600x400/81C784/white?text=Curio" },
+        { id: 1103, name: "Rhythm Live Resin", type: "Vape 💨", state: "MD", image: "https://placehold.co/600x400/000000/white?text=Rhythm" },
+        { id: 1104, name: "Betty's Eddies", type: "Edible 🍪", state: "MD", image: "https://placehold.co/600x400/E91E63/white?text=Bettys+Eddies" },
+        { id: 1105, name: "SunMed Extracts", type: "Extract 🧪", state: "MD", image: "https://placehold.co/600x400/FFB300/white?text=SunMed" },
+        { id: 1106, name: "Garcia Hand Picked", type: "Flower 🥦", state: "MD", image: "https://placehold.co/600x400/2E7D32/white?text=Garcia+Hand+Picked" },
+        { id: 1107, name: "District Cannabis Gelato", type: "Flower 🥦", state: "MD", image: "https://placehold.co/600x400/1B5E20/white?text=District+Cannabis" },
+        { id: 1108, name: "Grassroots Ray Charles", type: "Flower 🥦", state: "MD", image: "https://placehold.co/600x400/4CAF50/white?text=Grassroots" },
+        { id: 1109, name: "Evermore Hash Rosin", type: "Concentrate 🍯", state: "MD", image: "https://placehold.co/600x400/FBC02D/white?text=Evermore+Rosin" },
+        { id: 1110, name: "Nature's Heritage RSO", type: "Extract 🧪", state: "MD", image: "https://placehold.co/600x400/388E3C/white?text=Natures+Heritage" },
+        { id: 1111, name: "Wana Sour Gummies MD", type: "Edible 🍪", state: "MD", image: "https://placehold.co/600x400/F57C00/white?text=Wana+MD" },
+        { id: 1112, name: "Strane Prerolls", type: "Preroll 🚬", state: "MD", image: "https://placehold.co/600x400/5D4037/white?text=Strane+Prerolls" },
+        { id: 1113, name: "Select Elite Cart", type: "Vape 💨", state: "MD", image: "https://placehold.co/600x400/FF9800/white?text=Select+Elite" },
+        { id: 1114, name: "Verano Swift Lifts", type: "Preroll 🚬", state: "MD", image: "https://placehold.co/600x400/212121/white?text=Verano+Lifts" },
+        { id: 1115, name: "Cresco LLR MD", type: "Vape 💨", state: "MD", image: "https://placehold.co/600x400/FF5722/white?text=Cresco+LLR" },
+        { id: 1116, name: "In House Gummies", type: "Edible 🍪", state: "MD", image: "https://placehold.co/600x400/9C27B0/white?text=In+House" },
+        { id: 1117, name: "AiroPro Pod MD", type: "Vape 💨", state: "MD", image: "https://placehold.co/600x400/1976D2/white?text=AiroPro+MD" },
+        { id: 1118, name: "Kind Tree Flower", type: "Flower 🥦", state: "MD", image: "https://placehold.co/600x400/8BC34A/white?text=Kind+Tree" },
+        { id: 1119, name: "MPX Diamonds", type: "Concentrate 🍯", state: "MD", image: "https://placehold.co/600x400/FFCA28/white?text=MPX+Diamonds" },
+        { id: 1120, name: "ForwardGro Sativa", type: "Flower 🥦", state: "MD", image: "https://placehold.co/600x400/4C9A2A/white?text=ForwardGro" },
+        { id: 1121, name: "Mary's Medicinals Drop", type: "Tincture 💧", state: "MD", image: "https://placehold.co/600x400/009688/white?text=Marys+Medicinals" },
+        { id: 1122, name: "Dixie Elixirs MD", type: "Edible 🍪", state: "MD", image: "https://placehold.co/600x400/03A9F4/white?text=Dixie+Elixirs" },
+        { id: 1123, name: "Grow West Untrimmed", type: "Flower 🥦", state: "MD", image: "https://placehold.co/600x400/795548/white?text=Grow+West" },
+        { id: 1124, name: "Gleaf Aqua Tincture", type: "Tincture 💧", state: "MD", image: "https://placehold.co/600x400/00BCD4/white?text=Gleaf+Aqua" },
+        { id: 1125, name: "District Cannabis Vape", type: "Vape 💨", state: "MD", image: "https://placehold.co/600x400/3E2723/white?text=District+Vape" },
+
+        // --- MASSACHUSETTS (MA) ---
+        { id: 1201, name: "Nature's Heritage", type: "Flower 🥦", state: "MA", image: "https://placehold.co/600x400/2E7D32/white?text=Natures+Heritage" },
+        { id: 1202, name: "INSA Dart Pod", type: "Vape 💨", state: "MA", image: "https://placehold.co/600x400/795548/white?text=INSA" },
+        { id: 1203, name: "Bountiful Farms Rosin", type: "Concentrate 🍯", state: "MA", image: "https://placehold.co/600x400/FFCA28/white?text=Bountiful+Farms" },
+        { id: 1204, name: "Camino Gummies MA", type: "Edible 🍪", state: "MA", image: "https://placehold.co/600x400/0288D1/white?text=Camino" },
+        { id: 1205, name: "Fernway Vape Pen", type: "Vape 💨", state: "MA", image: "https://placehold.co/600x400/4CAF50/white?text=Fernway" },
+        { id: 1206, name: "Rythm Flower MA", type: "Flower 🥦", state: "MA", image: "https://placehold.co/600x400/1A237E/white?text=Rythm+MA" },
+        { id: 1207, name: "Coast Cannabis Chocolate", type: "Edible 🍪", state: "MA", image: "https://placehold.co/600x400/3E2723/white?text=Coast+Cannabis" },
+        { id: 1208, name: "Good Chemistry Nurseries", type: "Flower 🥦", state: "MA", image: "https://placehold.co/600x400/1B5E20/white?text=Good+Chemistry" },
+        { id: 1209, name: "Happy Valley Prerolls", type: "Preroll 🚬", state: "MA", image: "https://placehold.co/600x400/FF5722/white?text=Happy+Valley" },
+        { id: 1210, name: "Berkshire Roots Extracts", type: "Extract 🧪", state: "MA", image: "https://placehold.co/600x400/8E24AA/white?text=Berkshire+Roots" },
+        { id: 1211, name: "Treeworks Tincture", type: "Tincture 💧", state: "MA", image: "https://placehold.co/600x400/009688/white?text=Treeworks" },
+        { id: 1212, name: "Smyth Cannabis Co", type: "Flower 🥦", state: "MA", image: "https://placehold.co/600x400/4C9A2A/white?text=Smyth+Cannabis" },
+        { id: 1213, name: "Kiva Confections MA", type: "Edible 🍪", state: "MA", image: "https://placehold.co/600x400/9C27B0/white?text=Kiva+MA" },
+        { id: 1214, name: "Rev Clinics Cartridge", type: "Vape 💨", state: "MA", image: "https://placehold.co/600x400/1565C0/white?text=Rev+Clinics" },
+        { id: 1215, name: "Sira Naturals Rosin", type: "Concentrate 🍯", state: "MA", image: "https://placehold.co/600x400/FFB300/white?text=Sira+Naturals" },
+        { id: 1216, name: "Heirloom Collective", type: "Flower 🥦", state: "MA", image: "https://placehold.co/600x400/388E3C/white?text=Heirloom" },
+        { id: 1217, name: "Root & Bloom", type: "Flower 🥦", state: "MA", image: "https://placehold.co/600x400/8BC34A/white?text=Root+Bloom" },
+        { id: 1218, name: "Pioneer Valley Extracts", type: "Extract 🧪", state: "MA", image: "https://placehold.co/600x400/FFC107/white?text=Pioneer+Valley" },
+        { id: 1219, name: "Betty's Eddies MA", type: "Edible 🍪", state: "MA", image: "https://placehold.co/600x400/E91E63/white?text=Bettys+Eddies+MA" },
+        { id: 1220, name: "PAX Era Pod MA", type: "Vape 💨", state: "MA", image: "https://placehold.co/600x400/212121/white?text=PAX+MA" },
+        { id: 1221, name: "Buzzy Seeds Preroll", type: "Preroll 🚬", state: "MA", image: "https://placehold.co/600x400/5D4037/white?text=Buzzy+Seeds" },
+        { id: 1222, name: "Harbor House Collective", type: "Concentrate 🍯", state: "MA", image: "https://placehold.co/600x400/F57C00/white?text=Harbor+House" },
+        { id: 1223, name: "Theory Wellness Chews", type: "Edible 🍪", state: "MA", image: "https://placehold.co/600x400/D32F2F/white?text=Theory+Wellness" },
+        { id: 1224, name: "Commonwealth Alternative", type: "Flower 🥦", state: "MA", image: "https://placehold.co/600x400/00BCD4/white?text=Commonwealth" },
+        { id: 1225, name: "Howl's Tincture", type: "Tincture 💧", state: "MA", image: "https://placehold.co/600x400/03A9F4/white?text=Howls+Tincture" },
+
+        // --- MICHIGAN (MI) ---
+        { id: 1301, name: "Information Entropy", type: "Flower 🥦", state: "MI", image: "https://placehold.co/600x400/1A237E/white?text=Information+Entropy" },
+        { id: 1302, name: "Element Live Resin", type: "Vape 💨", state: "MI", image: "https://placehold.co/600x400/FF8F00/white?text=Element" },
+        { id: 1303, name: "Wana Brands MI", type: "Edible 🍪", state: "MI", image: "https://placehold.co/600x400/C2185B/white?text=Wana" },
+        { id: 1304, name: "Light Sky Farms", type: "Extract 🧪", state: "MI", image: "https://placehold.co/600x400/03A9F4/white?text=Light+Sky" },
+        { id: 1305, name: "Jeeter MI Preroll", type: "Preroll 🚬", state: "MI", image: "https://placehold.co/600x400/E53935/white?text=Jeeter" },
+        { id: 1306, name: "MKX Gummies", type: "Edible 🍪", state: "MI", image: "https://placehold.co/600x400/9C27B0/white?text=MKX+Gummies" },
+        { id: 1307, name: "Stiiizy MI Pod", type: "Vape 💨", state: "MI", image: "https://placehold.co/600x400/D81B60/white?text=Stiiizy+MI" },
+        { id: 1308, name: "Fluresh Flower", type: "Flower 🥦", state: "MI", image: "https://placehold.co/600x400/4CAF50/white?text=Fluresh" },
+        { id: 1309, name: "Local Grove", type: "Flower 🥦", state: "MI", image: "https://placehold.co/600x400/1B5E20/white?text=Local+Grove" },
+        { id: 1310, name: "Pleasantrees Rosin", type: "Concentrate 🍯", state: "MI", image: "https://placehold.co/600x400/FFCA28/white?text=Pleasantrees" },
+        { id: 1311, name: "Michigander Fire", type: "Flower 🥦", state: "MI", image: "https://placehold.co/600x400/D32F2F/white?text=Michigander+Fire" },
+        { id: 1312, name: "Platinum Vape MI", type: "Vape 💨", state: "MI", image: "https://placehold.co/600x400/212121/white?text=Platinum+Vape" },
+        { id: 1313, name: "Mitten Extracts", type: "Extract 🧪", state: "MI", image: "https://placehold.co/600x400/FF9800/white?text=Mitten+Extracts" },
+        { id: 1314, name: "Wyld Gummies MI", type: "Edible 🍪", state: "MI", image: "https://placehold.co/600x400/8E24AA/white?text=Wyld+MI" },
+        { id: 1315, name: "Grown Rogue MI", type: "Flower 🥦", state: "MI", image: "https://placehold.co/600x400/388E3C/white?text=Grown+Rogue" },
+        { id: 1316, name: "Breeze Chill Disposable", type: "Vape 💨", state: "MI", image: "https://placehold.co/600x400/00BCD4/white?text=Breeze+Chill" },
+        { id: 1317, name: "Glorious Cannabis Preroll", type: "Preroll 🚬", state: "MI", image: "https://placehold.co/600x400/FFC107/white?text=Glorious+Cannabis" },
+        { id: 1318, name: "Mary's Medicinals MI", type: "Tincture 💧", state: "MI", image: "https://placehold.co/600x400/009688/white?text=Marys+MI" },
+        { id: 1319, name: "Monster Xtracts", type: "Concentrate 🍯", state: "MI", image: "https://placehold.co/600x400/795548/white?text=Monster+Xtracts" },
+        { id: 1320, name: "Redemption Cannabis", type: "Flower 🥦", state: "MI", image: "https://placehold.co/600x400/4C9A2A/white?text=Redemption" },
+        { id: 1321, name: "HOG Cannabis Co", type: "Flower 🥦", state: "MI", image: "https://placehold.co/600x400/8BC34A/white?text=HOG+Cannabis" },
+        { id: 1322, name: "Dixie Gummies MI", type: "Edible 🍪", state: "MI", image: "https://placehold.co/600x400/E91E63/white?text=Dixie+MI" },
+        { id: 1323, name: "Church Cannabis Co", type: "Vape 💨", state: "MI", image: "https://placehold.co/600x400/5D4037/white?text=Church+Cannabis" },
+        { id: 1324, name: "Society C Extract", type: "Extract 🧪", state: "MI", image: "https://placehold.co/600x400/F57C00/white?text=Society+C" },
+        { id: 1325, name: "Cannalicious Labs", type: "Concentrate 🍯", state: "MI", image: "https://placehold.co/600x400/1976D2/white?text=Cannalicious" },
+
+        // --- MINNESOTA (MN) ---
+        { id: 1401, name: "Vireo Health Flower", type: "Flower 🥦", state: "MN", image: "https://placehold.co/600x400/388E3C/white?text=Vireo" },
+        { id: 1402, name: "RISE Extract", type: "Extract 🧪", state: "MN", image: "https://placehold.co/600x400/FFC107/white?text=RISE" },
+        { id: 1403, name: "MN Gummies", type: "Edible 🍪", state: "MN", image: "https://placehold.co/600x400/8E24AA/white?text=MN+Gummies" },
+        { id: 1404, name: "Select Vape MN", type: "Vape 💨", state: "MN", image: "https://placehold.co/600x400/D32F2F/white?text=Select" },
+        { id: 1405, name: "Green Goods Tincture", type: "Tincture 💧", state: "MN", image: "https://placehold.co/600x400/4CAF50/white?text=Green+Goods" },
+        { id: 1406, name: "Boundary Waters Sativa", type: "Flower 🥦", state: "MN", image: "https://placehold.co/600x400/1565C0/white?text=Boundary+Waters" },
+        { id: 1407, name: "Iron Range Rosin", type: "Concentrate 🍯", state: "MN", image: "https://placehold.co/600x400/5D4037/white?text=Iron+Range" },
+        { id: 1408, name: "North Shore Cartridge", type: "Vape 💨", state: "MN", image: "https://placehold.co/600x400/00BCD4/white?text=North+Shore" },
+        { id: 1409, name: "Twin Cities Chews", type: "Edible 🍪", state: "MN", image: "https://placehold.co/600x400/E91E63/white?text=Twin+Cities" },
+        { id: 1410, name: "Loon State Indica", type: "Flower 🥦", state: "MN", image: "https://placehold.co/600x400/1B5E20/white?text=Loon+State" },
+        { id: 1411, name: "Heather's Choice Edibles", type: "Edible 🍪", state: "MN", image: "https://placehold.co/600x400/F57C00/white?text=Heathers+Choice" },
+        { id: 1412, name: "Minny Grown Flower", type: "Flower 🥦", state: "MN", image: "https://placehold.co/600x400/8BC34A/white?text=Minny+Grown" },
+        { id: 1413, name: "10,000 Lakes Tincture", type: "Tincture 💧", state: "MN", image: "https://placehold.co/600x400/03A9F4/white?text=10K+Lakes" },
+        { id: 1414, name: "Star of the North Vape", type: "Vape 💨", state: "MN", image: "https://placehold.co/600x400/212121/white?text=Star+of+North" },
+        { id: 1415, name: "Paul Bunyan Prerolls", type: "Preroll 🚬", state: "MN", image: "https://placehold.co/600x400/795548/white?text=Paul+Bunyan" },
+        { id: 1416, name: "Frosty Pine Extract", type: "Extract 🧪", state: "MN", image: "https://placehold.co/600x400/FFB300/white?text=Frosty+Pine" },
+        { id: 1417, name: "Gopher Gold Concentrates", type: "Concentrate 🍯", state: "MN", image: "https://placehold.co/600x400/FFCA28/white?text=Gopher+Gold" },
+        { id: 1418, name: "Aurora Borealis Bud", type: "Flower 🥦", state: "MN", image: "https://placehold.co/600x400/9C27B0/white?text=Aurora+Borealis" },
+        { id: 1419, name: "Timberwolf Tincture", type: "Tincture 💧", state: "MN", image: "https://placehold.co/600x400/4C9A2A/white?text=Timberwolf" },
+        { id: 1420, name: "Canoe Country Cart", type: "Vape 💨", state: "MN", image: "https://placehold.co/600x400/1976D2/white?text=Canoe+Country" },
+        { id: 1421, name: "Maple Syrup Gummies", type: "Edible 🍪", state: "MN", image: "https://placehold.co/600x400/FF7043/white?text=Maple+Gummies" },
+        { id: 1422, name: "Nordic Lights Preroll", type: "Preroll 🚬", state: "MN", image: "https://placehold.co/600x400/3E2723/white?text=Nordic+Lights" },
+        { id: 1423, name: "Great Lakes Resin", type: "Concentrate 🍯", state: "MN", image: "https://placehold.co/600x400/009688/white?text=Great+Lakes" },
+        { id: 1424, name: "Snowdrift Sativa", type: "Flower 🥦", state: "MN", image: "https://placehold.co/600x400/FFFFFF/333333?text=Snowdrift" },
+        { id: 1425, name: "Voyageur Extracts", type: "Extract 🧪", state: "MN", image: "https://placehold.co/600x400/FF9800/white?text=Voyageur" },
+
+        // --- MISSOURI (MO) ---
+        { id: 1501, name: "Proper Cannabis", type: "Flower 🥦", state: "MO", image: "https://placehold.co/600x400/212121/white?text=Proper+Cannabis" },
+        { id: 1502, name: "Illicit Gardens Vape", type: "Vape 💨", state: "MO", image: "https://placehold.co/600x400/000000/white?text=Illicit" },
+        { id: 1503, name: "Robhots Gummies", type: "Edible 🍪", state: "MO", image: "https://placehold.co/600x400/FF5252/white?text=Robhots" },
+        { id: 1504, name: "Vibe Rosin", type: "Concentrate 🍯", state: "MO", image: "https://placehold.co/600x400/FFCA28/white?text=Vibe" },
+        { id: 1505, name: "Sinse Preroll", type: "Preroll 🚬", state: "MO", image: "https://placehold.co/600x400/5D4037/white?text=Sinse" },
+        { id: 1506, name: "Vivid Florida Kush", type: "Flower 🥦", state: "MO", image: "https://placehold.co/600x400/F57C00/white?text=Vivid" },
+        { id: 1507, name: "Amaze Cannabis", type: "Flower 🥦", state: "MO", image: "https://placehold.co/600x400/4C9A2A/white?text=Amaze" },
+        { id: 1508, name: "Camp MO Rosin", type: "Extract 🧪", state: "MO", image: "https://placehold.co/600x400/795548/white?text=Camp+MO" },
+        { id: 1509, name: "HeadChange Sauce Cart", type: "Vape 💨", state: "MO", image: "https://placehold.co/600x400/1A237E/white?text=HeadChange" },
+        { id: 1510, name: "Flora Farms Indica", type: "Flower 🥦", state: "MO", image: "https://placehold.co/600x400/8BC34A/white?text=Flora+Farms" },
+        { id: 1511, name: "Teal Concentrate", type: "Concentrate 🍯", state: "MO", image: "https://placehold.co/600x400/00BCD4/white?text=Teal" },
+        { id: 1512, name: "Wana Gummies MO", type: "Edible 🍪", state: "MO", image: "https://placehold.co/600x400/E91E63/white?text=Wana+MO" },
+        { id: 1513, name: "Ostara Tincture", type: "Tincture 💧", state: "MO", image: "https://placehold.co/600x400/4CAF50/white?text=Ostara" },
+        { id: 1514, name: "Good Day Farm Flower", type: "Flower 🥦", state: "MO", image: "https://placehold.co/600x400/FFD54F/white?text=Good+Day" },
+        { id: 1515, name: "Clovr Prerolls", type: "Preroll 🚬", state: "MO", image: "https://placehold.co/600x400/1B5E20/white?text=Clovr" },
+        { id: 1516, name: "Keef Cola MO", type: "Drink 🥤", state: "MO", image: "https://placehold.co/600x400/0288D1/white?text=Keef+Cola" },
+        { id: 1517, name: "Heartland Vape Cart", type: "Vape 💨", state: "MO", image: "https://placehold.co/600x400/FF7043/white?text=Heartland" },
+        { id: 1518, name: "Show-Me Gummies", type: "Edible 🍪", state: "MO", image: "https://placehold.co/600x400/D32F2F/white?text=Show-Me" },
+        { id: 1519, name: "Elevate MO Flower", type: "Flower 🥦", state: "MO", image: "https://placehold.co/600x400/2E7D32/white?text=Elevate" },
+        { id: 1520, name: "MoDank Extracts", type: "Extract 🧪", state: "MO", image: "https://placehold.co/600x400/FF9800/white?text=MoDank" },
+        { id: 1521, name: "Codes Disposable", type: "Vape 💨", state: "MO", image: "https://placehold.co/600x400/9E9E9E/white?text=Codes" },
+        { id: 1522, name: "Local Cannabis Co", type: "Flower 🥦", state: "MO", image: "https://placehold.co/600x400/388E3C/white?text=Local" },
+        { id: 1523, name: "Moxie Live Resin MO", type: "Concentrate 🍯", state: "MO", image: "https://placehold.co/600x400/FFC107/white?text=Moxie+MO" },
+        { id: 1524, name: "Honeybee Chocolates", type: "Edible 🍪", state: "MO", image: "https://placehold.co/600x400/FFB300/white?text=Honeybee" },
+        { id: 1525, name: "GDF Live Resin", type: "Vape 💨", state: "MO", image: "https://placehold.co/600x400/4E342E/white?text=GDF+Live" },
+
+        // --- MONTANA (MT) ---
+        { id: 1601, name: "Groove Solventless", type: "Concentrate 🍯", state: "MT", image: "https://placehold.co/600x400/F57C00/white?text=Groove" },
+        { id: 1602, name: "Dancing Goat Gardens", type: "Flower 🥦", state: "MT", image: "https://placehold.co/600x400/4C9A2A/white?text=Dancing+Goat" },
+        { id: 1603, name: "High Road Edibles", type: "Edible 🍪", state: "MT", image: "https://placehold.co/600x400/8E24AA/white?text=High+Road" },
+        { id: 1604, name: "Collective Elevation", type: "Vape 💨", state: "MT", image: "https://placehold.co/600x400/009688/white?text=Collective" },
+        { id: 1605, name: "Grizzly Pine Preroll", type: "Preroll 🚬", state: "MT", image: "https://placehold.co/600x400/3E2723/white?text=Grizzly+Pine" },
+        { id: 1606, name: "Big Sky Bud", type: "Flower 🥦", state: "MT", image: "https://placehold.co/600x400/1B5E20/white?text=Big+Sky" },
+        { id: 1607, name: "Glacier Extracts", type: "Extract 🧪", state: "MT", image: "https://placehold.co/600x400/03A9F4/white?text=Glacier" },
+        { id: 1608, name: "Yellowstone Cartridge", type: "Vape 💨", state: "MT", image: "https://placehold.co/600x400/FFCA28/white?text=Yellowstone" },
+        { id: 1609, name: "Treasure State Tincture", type: "Tincture 💧", state: "MT", image: "https://placehold.co/600x400/FFD54F/white?text=Treasure+State" },
+        { id: 1610, name: "Bitterroot Bloom", type: "Flower 🥦", state: "MT", image: "https://placehold.co/600x400/8BC34A/white?text=Bitterroot" },
+        { id: 1611, name: "Bozeman Best Edibles", type: "Edible 🍪", state: "MT", image: "https://placehold.co/600x400/D32F2F/white?text=Bozeman+Best" },
+        { id: 1612, name: "Missoula Mints", type: "Edible 🍪", state: "MT", image: "https://placehold.co/600x400/00BCD4/white?text=Missoula+Mints" },
+        { id: 1613, name: "Flathead Farms Rosin", type: "Concentrate 🍯", state: "MT", image: "https://placehold.co/600x400/4CAF50/white?text=Flathead" },
+        { id: 1614, name: "Whitefish Wellness", type: "Flower 🥦", state: "MT", image: "https://placehold.co/600x400/2196F3/white?text=Whitefish" },
+        { id: 1615, name: "Gallatin Grown Preroll", type: "Preroll 🚬", state: "MT", image: "https://placehold.co/600x400/795548/white?text=Gallatin+Grown" },
+        { id: 1616, name: "Montana Kush Vape", type: "Vape 💨", state: "MT", image: "https://placehold.co/600x400/1565C0/white?text=Montana+Kush" },
+        { id: 1617, name: "Silver Bow Shatter", type: "Extract 🧪", state: "MT", image: "https://placehold.co/600x400/9E9E9E/white?text=Silver+Bow" },
+        { id: 1618, name: "Helena Haze", type: "Flower 🥦", state: "MT", image: "https://placehold.co/600x400/388E3C/white?text=Helena+Haze" },
+        { id: 1619, name: "Wana Brands MT", type: "Edible 🍪", state: "MT", image: "https://placehold.co/600x400/E91E63/white?text=Wana+MT" },
+        { id: 1620, name: "Pioneer Extracts", type: "Concentrate 🍯", state: "MT", image: "https://placehold.co/600x400/FF9800/white?text=Pioneer" },
+        { id: 1621, name: "Big Timber Tincture", type: "Tincture 💧", state: "MT", image: "https://placehold.co/600x400/81C784/white?text=Big+Timber" },
+        { id: 1622, name: "Granite Peak Prerolls", type: "Preroll 🚬", state: "MT", image: "https://placehold.co/600x400/4E342E/white?text=Granite+Peak" },
+        { id: 1623, name: "Lone Peak Live Resin", type: "Vape 💨", state: "MT", image: "https://placehold.co/600x400/FFC107/white?text=Lone+Peak" },
+        { id: 1624, name: "Sapphire Mountain Sativa", type: "Flower 🥦", state: "MT", image: "https://placehold.co/600x400/1976D2/white?text=Sapphire+Mountain" },
+        { id: 1625, name: "Trout Creek Chocolates", type: "Edible 🍪", state: "MT", image: "https://placehold.co/600x400/5D4037/white?text=Trout+Creek" },
+
+        // --- NEW JERSEY (NJ) ---
+        { id: 1701, name: "Breakwater Kush IV", type: "Flower 🥦", state: "NJ", image: "https://placehold.co/600x400/1B5E20/white?text=Breakwater" },
+        { id: 1702, name: "Kind Tree Resin", type: "Vape 💨", state: "NJ", image: "https://placehold.co/600x400/FF9800/white?text=Kind+Tree" },
+        { id: 1703, name: "Verano Lozenges", type: "Edible 🍪", state: "NJ", image: "https://placehold.co/600x400/E91E63/white?text=Verano" },
+        { id: 1704, name: "Gage Cannabis", type: "Flower 🥦", state: "NJ", image: "https://placehold.co/600x400/F44336/white?text=Gage" },
+        { id: 1705, name: "MPX NJ Extract", type: "Extract 🧪", state: "NJ", image: "https://placehold.co/600x400/FFC107/white?text=MPX" },
+        { id: 1706, name: "Ozone Mac 1", type: "Flower 🥦", state: "NJ", image: "https://placehold.co/600x400/2196F3/white?text=Ozone+Mac+1" },
+        { id: 1707, name: "Rythm Animal Mints", type: "Flower 🥦", state: "NJ", image: "https://placehold.co/600x400/1565C0/white?text=Rythm+Animal" },
+        { id: 1708, name: "The Botanist Cart", type: "Vape 💨", state: "NJ", image: "https://placehold.co/600x400/4CAF50/white?text=Botanist+Cart" },
+        { id: 1709, name: "Wana Sour Gummies NJ", type: "Edible 🍪", state: "NJ", image: "https://placehold.co/600x400/D32F2F/white?text=Wana+NJ" },
+        { id: 1710, name: "Columbia Care Tincture", type: "Tincture 💧", state: "NJ", image: "https://placehold.co/600x400/00BCD4/white?text=Columbia+Care" },
+        { id: 1711, name: "Crops Flower", type: "Flower 🥦", state: "NJ", image: "https://placehold.co/600x400/388E3C/white?text=Crops" },
+        { id: 1712, name: "Select Squeeze NJ", type: "Tincture 💧", state: "NJ", image: "https://placehold.co/600x400/FF7043/white?text=Select+Squeeze" },
+        { id: 1713, name: "TerrAscend Prerolls", type: "Preroll 🚬", state: "NJ", image: "https://placehold.co/600x400/5D4037/white?text=TerrAscend" },
+        { id: 1714, name: "Valhalla Gummies NJ", type: "Edible 🍪", state: "NJ", image: "https://placehold.co/600x400/8E24AA/white?text=Valhalla+NJ" },
+        { id: 1715, name: "Simply Herb Flower", type: "Flower 🥦", state: "NJ", image: "https://placehold.co/600x400/8BC34A/white?text=Simply+Herb" },
+        { id: 1716, name: "Mudd Brothers Rosin", type: "Concentrate 🍯", state: "NJ", image: "https://placehold.co/600x400/FFB300/white?text=Mudd+Brothers" },
+        { id: 1717, name: "Legend Cartridge", type: "Vape 💨", state: "NJ", image: "https://placehold.co/600x400/212121/white?text=Legend+Cart" },
+        { id: 1718, name: "Anthologie Flower", type: "Flower 🥦", state: "NJ", image: "https://placehold.co/600x400/009688/white?text=Anthologie" },
+        { id: 1719, name: "Edie Parker Flower", type: "Flower 🥦", state: "NJ", image: "https://placehold.co/600x400/F48FB1/white?text=Edie+Parker" },
+        { id: 1720, name: "Miss Grass Minis", type: "Preroll 🚬", state: "NJ", image: "https://placehold.co/600x400/9C27B0/white?text=Miss+Grass" },
+        { id: 1721, name: "Fernway Cart NJ", type: "Vape 💨", state: "NJ", image: "https://placehold.co/600x400/4C9A2A/white?text=Fernway+NJ" },
+        { id: 1722, name: "Encore Mints", type: "Edible 🍪", state: "NJ", image: "https://placehold.co/600x400/B2EBF2/white?text=Encore+Mints" },
+        { id: 1723, name: "Haze Extracts", type: "Extract 🧪", state: "NJ", image: "https://placehold.co/600x400/FFCA28/white?text=Haze+Extracts" },
+        { id: 1724, name: "Savvy Vape", type: "Vape 💨", state: "NJ", image: "https://placehold.co/600x400/E91E63/white?text=Savvy+Vape" },
+        { id: 1725, name: "Garden State Kush", type: "Flower 🥦", state: "NJ", image: "https://placehold.co/600x400/1B5E20/white?text=Garden+State" },
+
+        // --- NEW MEXICO (NM) ---
+        { id: 1801, name: "Urban Wellness", type: "Flower 🥦", state: "NM", image: "https://placehold.co/600x400/388E3C/white?text=Urban+Wellness" },
+        { id: 1802, name: "Carver Family Farms", type: "Flower 🥦", state: "NM", image: "https://placehold.co/600x400/8BC34A/white?text=Carver" },
+        { id: 1803, name: "Bhang Chocolate NM", type: "Edible 🍪", state: "NM", image: "https://placehold.co/600x400/5D4037/white?text=Bhang" },
+        { id: 1804, name: "Elevated Vape", type: "Vape 💨", state: "NM", image: "https://placehold.co/600x400/03A9F4/white?text=Elevated" },
+        { id: 1805, name: "Rosinante Extract", type: "Concentrate 🍯", state: "NM", image: "https://placehold.co/600x400/FFB300/white?text=Rosinante" },
+        { id: 1806, name: "Everest Apothecary", type: "Flower 🥦", state: "NM", image: "https://placehold.co/600x400/4CAF50/white?text=Everest" },
+        { id: 1807, name: "PurLife Prerolls", type: "Preroll 🚬", state: "NM", image: "https://placehold.co/600x400/795548/white?text=PurLife" },
+        { id: 1808, name: "R.Greenleaf Cartridge", type: "Vape 💨", state: "NM", image: "https://placehold.co/600x400/1976D2/white?text=R.Greenleaf" },
+        { id: 1809, name: "Wana Gummies NM", type: "Edible 🍪", state: "NM", image: "https://placehold.co/600x400/E91E63/white?text=Wana+NM" },
+        { id: 1810, name: "Pecos Valley Extracts", type: "Extract 🧪", state: "NM", image: "https://placehold.co/600x400/FF9800/white?text=Pecos+Valley" },
+        { id: 1811, name: "Sandia Botanicals", type: "Flower 🥦", state: "NM", image: "https://placehold.co/600x400/1B5E20/white?text=Sandia" },
+        { id: 1812, name: "Taos Mountain Tincture", type: "Tincture 💧", state: "NM", image: "https://placehold.co/600x400/009688/white?text=Taos+Mountain" },
+        { id: 1813, name: "High Desert Relief", type: "Flower 🥦", state: "NM", image: "https://placehold.co/600x400/F57C00/white?text=High+Desert" },
+        { id: 1814, name: "Kiva Camino NM", type: "Edible 🍪", state: "NM", image: "https://placehold.co/600x400/9C27B0/white?text=Kiva+NM" },
+        { id: 1815, name: "Zia Concentrates", type: "Concentrate 🍯", state: "NM", image: "https://placehold.co/600x400/FFC107/white?text=Zia+Concentrates" },
+        { id: 1816, name: "Ogeez NM Gummies", type: "Edible 🍪", state: "NM", image: "https://placehold.co/600x400/D32F2F/white?text=Ogeez+NM" },
+        { id: 1817, name: "Bloom Brand Vape", type: "Vape 💨", state: "NM", image: "https://placehold.co/600x400/607D8B/white?text=Bloom+Brand" },
+        { id: 1818, name: "Minerva Canna Flower", type: "Flower 🥦", state: "NM", image: "https://placehold.co/600x400/4C9A2A/white?text=Minerva" },
+        { id: 1819, name: "Dreamland Chocolates", type: "Edible 🍪", state: "NM", image: "https://placehold.co/600x400/3E2723/white?text=Dreamland" },
+        { id: 1820, name: "Southwest Wellness", type: "Flower 🥦", state: "NM", image: "https://placehold.co/600x400/2E7D32/white?text=Southwest" },
+        { id: 1821, name: "Phyto-Pharm Rosin", type: "Extract 🧪", state: "NM", image: "https://placehold.co/600x400/FFCA28/white?text=Phyto-Pharm" },
+        { id: 1822, name: "Red Dirt Prerolls", type: "Preroll 🚬", state: "NM", image: "https://placehold.co/600x400/8E24AA/white?text=Red+Dirt" },
+        { id: 1823, name: "Enchantment Edibles", type: "Edible 🍪", state: "NM", image: "https://placehold.co/600x400/00BCD4/white?text=Enchantment" },
+        { id: 1824, name: "Alien Labs NM", type: "Flower 🥦", state: "NM", image: "https://placehold.co/600x400/1565C0/white?text=Alien+Labs+NM" },
+        { id: 1825, name: "Connected NM Flower", type: "Flower 🥦", state: "NM", image: "https://placehold.co/600x400/212121/white?text=Connected+NM" },
+
+        // --- NEW YORK (NY) ---
+        { id: 1901, name: "Florist Farms", type: "Flower 🥦", state: "NY", image: "https://placehold.co/600x400/4CAF50/white?text=Florist+Farms" },
+        { id: 1902, name: "MFNY Live Rosin", type: "Vape 💨", state: "NY", image: "https://placehold.co/600x400/FFC107/white?text=MFNY" },
+        { id: 1903, name: "Ayrloom Beverage", type: "Edible 🍪", state: "NY", image: "https://placehold.co/600x400/00BCD4/white?text=Ayrloom" },
+        { id: 1904, name: "Nanticoke Preroll", type: "Preroll 🚬", state: "NY", image: "https://placehold.co/600x400/795548/white?text=Nanticoke" },
+        { id: 1905, name: "Off Hours Gummies", type: "Edible 🍪", state: "NY", image: "https://placehold.co/600x400/9C27B0/white?text=Off+Hours" },
+        { id: 1906, name: "Hudson Cannabis", type: "Flower 🥦", state: "NY", image: "https://placehold.co/600x400/388E3C/white?text=Hudson+Cannabis" },
+        { id: 1907, name: "Electraleaf Preroll", type: "Preroll 🚬", state: "NY", image: "https://placehold.co/600x400/1B5E20/white?text=Electraleaf" },
+        { id: 1908, name: "Hepworth Cartridge", type: "Vape 💨", state: "NY", image: "https://placehold.co/600x400/1976D2/white?text=Hepworth" },
+        { id: 1909, name: "Jaunty Vape", type: "Vape 💨", state: "NY", image: "https://placehold.co/600x400/212121/white?text=Jaunty" },
+        { id: 1910, name: "Curaleaf NY Flower", type: "Flower 🥦", state: "NY", image: "https://placehold.co/600x400/4C9A2A/white?text=Curaleaf+NY" },
+        { id: 1911, name: "Select Elite NY", type: "Vape 💨", state: "NY", image: "https://placehold.co/600x400/F57C00/white?text=Select+Elite+NY" },
+        { id: 1912, name: "Matter Gummies", type: "Edible 🍪", state: "NY", image: "https://placehold.co/600x400/E91E63/white?text=Matter+Gummies" },
+        { id: 1913, name: "Etain Tincture", type: "Tincture 💧", state: "NY", image: "https://placehold.co/600x400/03A9F4/white?text=Etain+Tincture" },
+        { id: 1914, name: "Vireo Health Extract", type: "Extract 🧪", state: "NY", image: "https://placehold.co/600x400/FFB300/white?text=Vireo+Health" },
+        { id: 1915, name: "Pharmacann Prerolls", type: "Preroll 🚬", state: "NY", image: "https://placehold.co/600x400/5D4037/white?text=Pharmacann" },
+        { id: 1916, name: "Dank NY Gummies", type: "Edible 🍪", state: "NY", image: "https://placehold.co/600x400/D32F2F/white?text=Dank+NY" },
+        { id: 1917, name: "Kings Road Rosin", type: "Concentrate 🍯", state: "NY", image: "https://placehold.co/600x400/FFCA28/white?text=Kings+Road" },
+        { id: 1918, name: "Platinum NY Cart", type: "Vape 💨", state: "NY", image: "https://placehold.co/600x400/8E24AA/white?text=Platinum+NY" },
+        { id: 1919, name: "Ithaca Organics", type: "Flower 🥦", state: "NY", image: "https://placehold.co/600x400/2E7D32/white?text=Ithaca+Organics" },
+        { id: 1920, name: "High Peaks Flower", type: "Flower 🥦", state: "NY", image: "https://placehold.co/600x400/1565C0/white?text=High+Peaks" },
+        { id: 1921, name: "Bristol Extracts", type: "Extract 🧪", state: "NY", image: "https://placehold.co/600x400/FF9800/white?text=Bristol+Extracts" },
+        { id: 1922, name: "Senior Moments Edibles", type: "Edible 🍪", state: "NY", image: "https://placehold.co/600x400/8BC34A/white?text=Senior+Moments" },
+        { id: 1923, name: "Upstate Elevator NY", type: "Tincture 💧", state: "NY", image: "https://placehold.co/600x400/009688/white?text=Upstate+Elevator" },
+        { id: 1924, name: "Empire State Sativa", type: "Flower 🥦", state: "NY", image: "https://placehold.co/600x400/4CAF50/white?text=Empire+State" },
+        { id: 1925, name: "Big Apple Bud", type: "Flower 🥦", state: "NY", image: "https://placehold.co/600x400/795548/white?text=Big+Apple" },
+
+        // --- OHIO (OH) ---
+        { id: 2001, name: "Klutch Cannabis", type: "Flower 🥦", state: "OH", image: "https://placehold.co/600x400/1A237E/white?text=Klutch" },
+        { id: 2002, name: "Buckeye Relief Extract", type: "Extract 🧪", state: "OH", image: "https://placehold.co/600x400/F57C00/white?text=Buckeye+Relief" },
+        { id: 2003, name: "Kiva OH Edibles", type: "Edible 🍪", state: "OH", image: "https://placehold.co/600x400/D81B60/white?text=Kiva+OH" },
+        { id: 2004, name: "Firelands Scientific", type: "Vape 💨", state: "OH", image: "https://placehold.co/600x400/4C9A2A/white?text=Firelands" },
+        { id: 2005, name: "Woodward Fine Cannabis", type: "Flower 🥦", state: "OH", image: "https://placehold.co/600x400/4E342E/white?text=Woodward" },
+        { id: 2006, name: "Butterfly Effect Tincture", type: "Tincture 💧", state: "OH", image: "https://placehold.co/600x400/8E24AA/white?text=Butterfly+Effect" },
+        { id: 2007, name: "Certified Cultivators", type: "Flower 🥦", state: "OH", image: "https://placehold.co/600x400/1B5E20/white?text=Certified" },
+        { id: 2008, name: "Galenas Artifact", type: "Flower 🥦", state: "OH", image: "https://placehold.co/600x400/388E3C/white?text=Galenas" },
+        { id: 2009, name: "Pure Ohio Wellness Vape", type: "Vape 💨", state: "OH", image: "https://placehold.co/600x400/03A9F4/white?text=Pure+Ohio" },
+        { id: 2010, name: "Ancient Roots Rosin", type: "Concentrate 🍯", state: "OH", image: "https://placehold.co/600x400/FFB300/white?text=Ancient+Roots" },
+        { id: 2011, name: "Cresco LLR OH", type: "Vape 💨", state: "OH", image: "https://placehold.co/600x400/FF5722/white?text=Cresco+OH" },
+        { id: 2012, name: "Wana Brands OH", type: "Edible 🍪", state: "OH", image: "https://placehold.co/600x400/E91E63/white?text=Wana+OH" },
+        { id: 2013, name: "Farkas Farms Preroll", type: "Preroll 🚬", state: "OH", image: "https://placehold.co/600x400/5D4037/white?text=Farkas+Farms" },
+        { id: 2014, name: "Standard Wellness", type: "Flower 🥦", state: "OH", image: "https://placehold.co/600x400/8BC34A/white?text=Standard+Wellness" },
+        { id: 2015, name: "Select Elite Cart OH", type: "Vape 💨", state: "OH", image: "https://placehold.co/600x400/FF9800/white?text=Select+OH" },
+        { id: 2016, name: "Meigs County Flower", type: "Flower 🥦", state: "OH", image: "https://placehold.co/600x400/2E7D32/white?text=Meigs+County" },
+        { id: 2017, name: "BeneLeaves Gummies", type: "Edible 🍪", state: "OH", image: "https://placehold.co/600x400/9C27B0/white?text=BeneLeaves" },
+        { id: 2018, name: "Grow Ohio Drops", type: "Tincture 💧", state: "OH", image: "https://placehold.co/600x400/00BCD4/white?text=Grow+Ohio" },
+        { id: 2019, name: "Rhythm OH Flower", type: "Flower 🥦", state: "OH", image: "https://placehold.co/600x400/212121/white?text=Rhythm+OH" },
+        { id: 2020, name: "Lighthouse Sciences", type: "Extract 🧪", state: "OH", image: "https://placehold.co/600x400/009688/white?text=Lighthouse" },
+        { id: 2021, name: "Matter Preroll Pack", type: "Preroll 🚬", state: "OH", image: "https://placehold.co/600x400/795548/white?text=Matter+OH" },
+        { id: 2022, name: "Main Street Health", type: "Tincture 💧", state: "OH", image: "https://placehold.co/600x400/4CAF50/white?text=Main+Street" },
+        { id: 2023, name: "Curaleaf OH Extract", type: "Extract 🧪", state: "OH", image: "https://placehold.co/600x400/1976D2/white?text=Curaleaf+OH" },
+        { id: 2024, name: "Honest Blunt", type: "Preroll 🚬", state: "OH", image: "https://placehold.co/600x400/3E2723/white?text=Honest+Blunt" },
+        { id: 2025, name: "Buckeye Relief Edibles", type: "Edible 🍪", state: "OH", image: "https://placehold.co/600x400/FFCA28/white?text=BR+Edibles" },
+
+        // --- OREGON (OR) ---
+        { id: 2101, name: "Echo Electuary", type: "Extract 🧪", state: "OR", image: "https://placehold.co/600x400/FFEB3B/white?text=Echo+Electuary" },
+        { id: 2102, name: "Nelson & Co Organics", type: "Flower 🥦", state: "OR", image: "https://placehold.co/600x400/1B5E20/white?text=Nelson+Co" },
+        { id: 2103, name: "Gron Pearls", type: "Edible 🍪", state: "OR", image: "https://placehold.co/600x400/9C27B0/white?text=Gron" },
+        { id: 2104, name: "White Label Extracts", type: "Vape 💨", state: "OR", image: "https://placehold.co/600x400/9E9E9E/white?text=White+Label" },
+        { id: 2105, name: "Highland Provisions", type: "Concentrate 🍯", state: "OR", image: "https://placehold.co/600x400/FF9800/white?text=Highland" },
+        { id: 2106, name: "Wyld Marionberry OR", type: "Edible 🍪", state: "OR", image: "https://placehold.co/600x400/8E24AA/white?text=Wyld+OR" },
+        { id: 2107, name: "Oregrown Caviar", type: "Concentrate 🍯", state: "OR", image: "https://placehold.co/600x400/D32F2F/white?text=Oregrown" },
+        { id: 2108, name: "Bo's Nose Knows Rosin", type: "Extract 🧪", state: "OR", image: "https://placehold.co/600x400/F57C00/white?text=Bos+Nose" },
+        { id: 2109, name: "Magic Number Drink", type: "Drink 🥤", state: "OR", image: "https://placehold.co/600x400/03A9F4/white?text=Magic+Number" },
+        { id: 2110, name: "Drops Jellies", type: "Edible 🍪", state: "OR", image: "https://placehold.co/600x400/E91E63/white?text=Drops" },
+        { id: 2111, name: "Entourage Vape Cart", type: "Vape 💨", state: "OR", image: "https://placehold.co/600x400/000000/white?text=Entourage" },
+        { id: 2112, name: "Resin Ranchers Flower", type: "Flower 🥦", state: "OR", image: "https://placehold.co/600x400/2E7D32/white?text=Resin+Ranchers" },
+        { id: 2113, name: "Gnome Grown Sativa", type: "Flower 🥦", state: "OR", image: "https://placehold.co/600x400/4CAF50/white?text=Gnome+Grown" },
+        { id: 2114, name: "Happy Cabbage Rosin", type: "Concentrate 🍯", state: "OR", image: "https://placehold.co/600x400/FFC107/white?text=Happy+Cabbage" },
+        { id: 2115, name: "Mule Extracts Gummies", type: "Edible 🍪", state: "OR", image: "https://placehold.co/600x400/5D4037/white?text=Mule+Extracts" },
+        { id: 2116, name: "Avitas Live Resin OR", type: "Vape 💨", state: "OR", image: "https://placehold.co/600x400/1565C0/white?text=Avitas+OR" },
+        { id: 2117, name: "Luminous Botanicals", type: "Tincture 💧", state: "OR", image: "https://placehold.co/600x400/00BCD4/white?text=Luminous" },
+        { id: 2118, name: "Pruf Cultivar", type: "Flower 🥦", state: "OR", image: "https://placehold.co/600x400/8BC34A/white?text=Pruf+Cultivar" },
+        { id: 2119, name: "Wana Brands OR", type: "Edible 🍪", state: "OR", image: "https://placehold.co/600x400/D81B60/white?text=Wana+OR" },
+        { id: 2120, name: "Bobsled Extracts", type: "Extract 🧪", state: "OR", image: "https://placehold.co/600x400/212121/white?text=Bobsled" },
+        { id: 2121, name: "East Fork Cultivars CBD", type: "Flower 🥦", state: "OR", image: "https://placehold.co/600x400/4C9A2A/white?text=East+Fork" },
+        { id: 2122, name: "Buddies Liquid Diamonds", type: "Vape 💨", state: "OR", image: "https://placehold.co/600x400/FFCA28/white?text=Buddies" },
+        { id: 2123, name: "Select Squeeze OR", type: "Tincture 💧", state: "OR", image: "https://placehold.co/600x400/FF7043/white?text=Select+Squeeze" },
+        { id: 2124, name: "Cannassentials Flower", type: "Flower 🥦", state: "OR", image: "https://placehold.co/600x400/1B5E20/white?text=Cannassentials" },
+        { id: 2125, name: "Decibel Farms Preroll", type: "Preroll 🚬", state: "OR", image: "https://placehold.co/600x400/795548/white?text=Decibel+Farms" },
+
+        // --- RHODE ISLAND (RI) ---
+        { id: 2201, name: "Mammoth Inc.", type: "Flower 🥦", state: "RI", image: "https://placehold.co/600x400/388E3C/white?text=Mammoth" },
+        { id: 2202, name: "RI Finest Extract", type: "Extract 🧪", state: "RI", image: "https://placehold.co/600x400/FFB300/white?text=RI+Finest" },
+        { id: 2203, name: "Ocean State Edibles", type: "Edible 🍪", state: "RI", image: "https://placehold.co/600x400/03A9F4/white?text=Ocean+State" },
+        { id: 2204, name: "Cultivating RI Vape", type: "Vape 💨", state: "RI", image: "https://placehold.co/600x400/000000/white?text=Cultivating" },
+        { id: 2205, name: "Hangar 420 Preroll", type: "Preroll 🚬", state: "RI", image: "https://placehold.co/600x400/795548/white?text=Hangar+420" },
+        { id: 2206, name: "Fire Ganja Flower", type: "Flower 🥦", state: "RI", image: "https://placehold.co/600x400/D32F2F/white?text=Fire+Ganja" },
+        { id: 2207, name: "Livity Rosin", type: "Concentrate 🍯", state: "RI", image: "https://placehold.co/600x400/FFCA28/white?text=Livity+Rosin" },
+        { id: 2208, name: "GMP Preroll Pack", type: "Preroll 🚬", state: "RI", image: "https://placehold.co/600x400/424242/white?text=GMP+Preroll" },
+        { id: 2209, name: "Slater Center Chews", type: "Edible 🍪", state: "RI", image: "https://placehold.co/600x400/8E24AA/white?text=Slater+Center" },
+        { id: 2210, name: "Bonsai Buds Indica", type: "Flower 🥦", state: "RI", image: "https://placehold.co/600x400/1B5E20/white?text=Bonsai+Buds" },
+        { id: 2211, name: "Rhode Island Reef Tincture", type: "Tincture 💧", state: "RI", image: "https://placehold.co/600x400/03A9F4/white?text=RI+Reef" },
+        { id: 2212, name: "OPC Extracts Sauce", type: "Extract 🧪", state: "RI", image: "https://placehold.co/600x400/FF9800/white?text=OPC+Extracts" },
+        { id: 2213, name: "Gleaf Cartridge RI", type: "Vape 💨", state: "RI", image: "https://placehold.co/600x400/1565C0/white?text=Gleaf+RI" },
+        { id: 2214, name: "CMS Gardens Flower", type: "Flower 🥦", state: "RI", image: "https://placehold.co/600x400/4CAF50/white?text=CMS+Gardens" },
+        { id: 2215, name: "Mother Earth Gummies", type: "Edible 🍪", state: "RI", image: "https://placehold.co/600x400/E91E63/white?text=Mother+Earth" },
+        { id: 2216, name: "Apex Dispensary Vape", type: "Vape 💨", state: "RI", image: "https://placehold.co/600x400/212121/white?text=Apex+Vape" },
+        { id: 2217, name: "Aura Cannabis Flower", type: "Flower 🥦", state: "RI", image: "https://placehold.co/600x400/8BC34A/white?text=Aura" },
+        { id: 2218, name: "Cannacure Extracts", type: "Extract 🧪", state: "RI", image: "https://placehold.co/600x400/FFC107/white?text=Cannacure" },
+        { id: 2219, name: "New England Reserve", type: "Flower 🥦", state: "RI", image: "https://placehold.co/600x400/3E2723/white?text=NE+Reserve" },
+        { id: 2220, name: "Providence Prerolls", type: "Preroll 🚬", state: "RI", image: "https://placehold.co/600x400/5D4037/white?text=Providence" },
+        { id: 2221, name: "Tallulah Tinctures", type: "Tincture 💧", state: "RI", image: "https://placehold.co/600x400/009688/white?text=Tallulah" },
+        { id: 2222, name: "Narragansett Naturals", type: "Flower 🥦", state: "RI", image: "https://placehold.co/600x400/2E7D32/white?text=Narragansett" },
+        { id: 2223, name: "Ocean State Drops", type: "Tincture 💧", state: "RI", image: "https://placehold.co/600x400/00BCD4/white?text=Ocean+State" },
+        { id: 2224, name: "Hope State Hash", type: "Concentrate 🍯", state: "RI", image: "https://placehold.co/600x400/FF7043/white?text=Hope+State" },
+        { id: 2225, name: "Gummies By Design", type: "Edible 🍪", state: "RI", image: "https://placehold.co/600x400/D81B60/white?text=Gummies+Design" },
+
+        // --- VERMONT (VT) ---
+        { id: 2301, name: "Upstate Elevator", type: "Tincture 💧", state: "VT", image: "https://placehold.co/600x400/4CAF50/white?text=Upstate+Elevator" },
+        { id: 2302, name: "Snow Block Flower", type: "Flower 🥦", state: "VT", image: "https://placehold.co/600x400/FFFFFF/333333?text=Snow+Block" },
+        { id: 2303, name: "VT Select Vape", type: "Vape 💨", state: "VT", image: "https://placehold.co/600x400/2196F3/white?text=VT+Select" },
+        { id: 2304, name: "Green State Gummies", type: "Edible 🍪", state: "VT", image: "https://placehold.co/600x400/8BC34A/white?text=Green+State" },
+        { id: 2305, name: "Magic Mann Extract", type: "Extract 🧪", state: "VT", image: "https://placehold.co/600x400/9C27B0/white?text=Magic+Mann" },
+        { id: 2306, name: "Green Mountain Flower", type: "Flower 🥦", state: "VT", image: "https://placehold.co/600x400/1B5E20/white?text=Green+Mountain" },
+        { id: 2307, name: "Ceres Natural Remedies", type: "Tincture 💧", state: "VT", image: "https://placehold.co/600x400/009688/white?text=Ceres+Natural" },
+        { id: 2308, name: "Winooski Weed Co", type: "Flower 🥦", state: "VT", image: "https://placehold.co/600x400/388E3C/white?text=Winooski+Weed" },
+        { id: 2309, name: "VT Patients Alliance", type: "Extract 🧪", state: "VT", image: "https://placehold.co/600x400/FFB300/white?text=VPA+Extract" },
+        { id: 2310, name: "Burlington Bites", type: "Edible 🍪", state: "VT", image: "https://placehold.co/600x400/E91E63/white?text=Burlington+Bites" },
+        { id: 2311, name: "Lake Champlain Cart", type: "Vape 💨", state: "VT", image: "https://placehold.co/600x400/1565C0/white?text=Lake+Champlain" },
+        { id: 2312, name: "Mad River Rosin", type: "Concentrate 🍯", state: "VT", image: "https://placehold.co/600x400/FFCA28/white?text=Mad+River" },
+        { id: 2313, name: "Stowe Sativa", type: "Flower 🥦", state: "VT", image: "https://placehold.co/600x400/4C9A2A/white?text=Stowe+Sativa" },
+        { id: 2314, name: "Killington Kush Preroll", type: "Preroll 🚬", state: "VT", image: "https://placehold.co/600x400/5D4037/white?text=Killington+Kush" },
+        { id: 2315, name: "Catamount Extracts", type: "Extract 🧪", state: "VT", image: "https://placehold.co/600x400/FF9800/white?text=Catamount" },
+        { id: 2316, name: "Maple Tree Tincture", type: "Tincture 💧", state: "VT", image: "https://placehold.co/600x400/D84315/white?text=Maple+Tree" },
+        { id: 2317, name: "802 Organics", type: "Flower 🥦", state: "VT", image: "https://placehold.co/600x400/2E7D32/white?text=802+Organics" },
+        { id: 2318, name: "Smugglers' Notch Sauce", type: "Concentrate 🍯", state: "VT", image: "https://placehold.co/600x400/FFC107/white?text=Smugglers+Notch" },
+        { id: 2319, name: "Ben & Mary's Brownies", type: "Edible 🍪", state: "VT", image: "https://placehold.co/600x400/4E342E/white?text=Ben+Marys" },
+        { id: 2320, name: "Rutland Resin", type: "Vape 💨", state: "VT", image: "https://placehold.co/600x400/03A9F4/white?text=Rutland+Resin" },
+        { id: 2321, name: "Montpelier Mints", type: "Edible 🍪", state: "VT", image: "https://placehold.co/600x400/00BCD4/white?text=Montpelier+Mints" },
+        { id: 2322, name: "Camel's Hump Cart", type: "Vape 💨", state: "VT", image: "https://placehold.co/600x400/212121/white?text=Camels+Hump" },
+        { id: 2323, name: "Vermont Select Prerolls", type: "Preroll 🚬", state: "VT", image: "https://placehold.co/600x400/795548/white?text=VT+Select" },
+        { id: 2324, name: "Northeast Kingdom Bud", type: "Flower 🥦", state: "VT", image: "https://placehold.co/600x400/1B5E20/white?text=NE+Kingdom" },
+        { id: 2325, name: "Champlain Valley CBD", type: "Tincture 💧", state: "VT", image: "https://placehold.co/600x400/81C784/white?text=Champlain+CBD" },
+
+        // --- VIRGINIA (VA) ---
+        { id: 2401, name: "gLeaf Extract", type: "Extract 🧪", state: "VA", image: "https://placehold.co/600x400/1B5E20/white?text=gLeaf" },
+        { id: 2402, name: "Dharma Pharmaceuticals", type: "Vape 💨", state: "VA", image: "https://placehold.co/600x400/000000/white?text=Dharma" },
+        { id: 2403, name: "Seed & Strain Flower", type: "Flower 🥦", state: "VA", image: "https://placehold.co/600x400/4CAF50/white?text=Seed+Strain" },
+        { id: 2404, name: "Classix Edibles", type: "Edible 🍪", state: "VA", image: "https://placehold.co/600x400/E91E63/white?text=Classix" },
+        { id: 2405, name: "Bank Preroll", type: "Preroll 🚬", state: "VA", image: "https://placehold.co/600x400/795548/white?text=Bank" },
+        { id: 2406, name: "Rise Dispensaries VA", type: "Flower 🥦", state: "VA", image: "https://placehold.co/600x400/388E3C/white?text=Rise+VA" },
+        { id: 2407, name: "Commonwealth Kush", type: "Flower 🥦", state: "VA", image: "https://placehold.co/600x400/2E7D32/white?text=Commonwealth" },
+        { id: 2408, name: "Cannabist Gummies", type: "Edible 🍪", state: "VA", image: "https://placehold.co/600x400/D32F2F/white?text=Cannabist" },
+        { id: 2409, name: "Blue Ridge Botanicals", type: "Tincture 💧", state: "VA", image: "https://placehold.co/600x400/1976D2/white?text=Blue+Ridge" },
+        { id: 2410, name: "Shenandoah Sativa", type: "Flower 🥦", state: "VA", image: "https://placehold.co/600x400/4C9A2A/white?text=Shenandoah" },
+        { id: 2411, name: "Old Dominion Extracts", type: "Extract 🧪", state: "VA", image: "https://placehold.co/600x400/FF9800/white?text=Old+Dominion" },
+        { id: 2412, name: "Richmond Rosin", type: "Concentrate 🍯", state: "VA", image: "https://placehold.co/600x400/FFC107/white?text=Richmond+Rosin" },
+        { id: 2413, name: "VA Beach Vape", type: "Vape 💨", state: "VA", image: "https://placehold.co/600x400/03A9F4/white?text=VA+Beach" },
+        { id: 2414, name: "Cardinal State Cart", type: "Vape 💨", state: "VA", image: "https://placehold.co/600x400/FF5722/white?text=Cardinal+State" },
+        { id: 2415, name: "Roanoke Resin", type: "Concentrate 🍯", state: "VA", image: "https://placehold.co/600x400/F57C00/white?text=Roanoke+Resin" },
+        { id: 2416, name: "Chesapeake Chews", type: "Edible 🍪", state: "VA", image: "https://placehold.co/600x400/8E24AA/white?text=Chesapeake" },
+        { id: 2417, name: "Alexandria Alchemy", type: "Extract 🧪", state: "VA", image: "https://placehold.co/600x400/00BCD4/white?text=Alexandria" },
+        { id: 2418, name: "Mount Vernon Mints", type: "Edible 🍪", state: "VA", image: "https://placehold.co/600x400/B2EBF2/white?text=Mount+Vernon" },
+        { id: 2419, name: "Potomac Prerolls", type: "Preroll 🚬", state: "VA", image: "https://placehold.co/600x400/5D4037/white?text=Potomac" },
+        { id: 2420, name: "Appomattox Amber", type: "Concentrate 🍯", state: "VA", image: "https://placehold.co/600x400/FFCA28/white?text=Appomattox" },
+        { id: 2421, name: "Piedmont Purps", type: "Flower 🥦", state: "VA", image: "https://placehold.co/600x400/9C27B0/white?text=Piedmont" },
+        { id: 2422, name: "Tidewater Tincture", type: "Tincture 💧", state: "VA", image: "https://placehold.co/600x400/009688/white?text=Tidewater" },
+        { id: 2423, name: "Hampton Roads Hash", type: "Extract 🧪", state: "VA", image: "https://placehold.co/600x400/FFB300/white?text=Hampton+Roads" },
+        { id: 2424, name: "Fairfax Farms", type: "Flower 🥦", state: "VA", image: "https://placehold.co/600x400/8BC34A/white?text=Fairfax+Farms" },
+        { id: 2425, name: "Charlottesville Chocolates", type: "Edible 🍪", state: "VA", image: "https://placehold.co/600x400/3E2723/white?text=Charlottesville" }
+    ];
+
+    // ==========================================
+
+    let products = [];
+    let isCreatingCustom = false;
+    let currentEditingId = null;
+    let currentRatings = { flavor: 0, high: 0, overall: 0 };
+    let temporaryImageBase64 = null;
+
+    function initializeData() {
+        // BUMPED TO v5 SO IT CLEARS THE OLD GENERATED FAKES
+        const savedData = localStorage.getItem('myStashData_v9');
+        if (savedData) {
+            products = JSON.parse(savedData);
+        } else {
+            products = defaultProducts.map(p => ({
+                ...p, 
+                dispensary: "",
+                isFavorite: false,
+                doNotBuy: false,
+                review: { flavor: 0, high: 0, overall: 0, cough: "Unknown", notes: "" }
+            }));
+            saveDataToBrowser();
+        }
+        
+        document.getElementById('stateFilter').value = 'NV';
+        renderApp();
+    }
+
+    function saveDataToBrowser() {
+        localStorage.setItem('myStashData_v9', JSON.stringify(products));
+    }
+
+    function toggleFavorite(id) {
+        const p = products.find(x => x.id === id);
+        if (p) {
+            p.isFavorite = !p.isFavorite;
+            if (p.isFavorite) p.doNotBuy = false;
+            saveDataToBrowser();
+            renderApp();
+        }
+    }
+
+    function toggleDoNotBuy(id) {
+        const p = products.find(x => x.id === id);
+        if (p) {
+            p.doNotBuy = !p.doNotBuy;
+            if (p.doNotBuy) p.isFavorite = false;
+            saveDataToBrowser();
+            renderApp();
+        }
+    }
+
+    function renderApp() {
+        const app = document.getElementById('app');
+        const stateFilter = document.getElementById('stateFilter').value;
+        const statusFilter = document.getElementById('statusFilter').value;
+        const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+        
+        app.innerHTML = ''; 
+
+        products.forEach(p => {
+            if (stateFilter !== "All" && p.state !== stateFilter) return;
+            if (searchQuery && !p.name.toLowerCase().includes(searchQuery) && !p.type.toLowerCase().includes(searchQuery)) return;
+            if (statusFilter === "Favorites" && !p.isFavorite) return;
+            if (statusFilter === "DoNotBuy" && !p.doNotBuy) return;
+
+            const isReviewed = p.review && p.review.overall > 0;
+            
+            let cardClasses = 'card';
+            if (p.isFavorite) cardClasses += ' favorite';
+            if (p.doNotBuy) cardClasses += ' do-not-buy';
+            else if (isReviewed) cardClasses += ' reviewed';
+
+            const card = document.createElement('div');
+            card.className = cardClasses;
+            
+            let reviewHTML = "";
+            if (isReviewed || (p.review && p.review.notes)) {
+                reviewHTML = `
+                    <div class="review-display">
+                        <div style="font-size: 1.1rem; margin-bottom: 5px;">
+                            <strong>Overall:</strong> <span class="review-stars">${'★'.repeat(p.review.overall)}${'☆'.repeat(5 - p.review.overall)}</span>
+                        </div>
+                        <div><strong>Flavor:</strong> ${p.review.flavor}/5 &nbsp;|&nbsp; <strong>High:</strong> ${p.review.high}/5</div>
+                        <div style="margin-top: 5px; font-size: 0.85rem;"><strong>Cough:</strong> ${p.review.cough || 'Unknown'}</div>
+                        ${p.review.notes ? `<div style="margin-top: 10px; font-style: italic; color: #444;">"${p.review.notes}"</div>` : ''}
+                    </div>
+                `;
+            }
+
+            card.innerHTML = `
+                <img src="${p.image}" class="card-image">
+                <div class="card-content">
+                    <div class="card-header">
+                        <h2>${p.name}</h2>
+                        <div class="status-icons">
+                            <span class="icon-btn ${p.isFavorite ? 'icon-active-fav' : ''}" onclick="toggleFavorite(${p.id})" title="Mark as Favorite">🌿</span>
+                            <span class="icon-btn ${p.doNotBuy ? 'icon-active-dnb' : ''}" onclick="toggleDoNotBuy(${p.id})" title="Do Not Buy">🚫</span>
+                        </div>
+                    </div>
+                    
+                    <div class="tags">
+                        <span class="tag">${p.type}</span>
+                        <span class="tag state">📍 ${p.state}</span>
+                    </div>
+                    ${p.dispensary ? `<div class="dispensary-tag">🏬 Bought at: <strong>${p.dispensary}</strong></div>` : ''}
+                    
+                    ${reviewHTML}
+
+                    <button class="btn-review" onclick="openModal(${p.id})">
+                        ${isReviewed ? '✏️ Edit Journal Entry' : '📝 Rate & Review'}
+                    </button>
+                </div>
+            `;
+            app.appendChild(card);
+        });
+    }
+
+    function handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const MAX_WIDTH = 600; 
+                let scaleSize = 1;
+                if (img.width > MAX_WIDTH) scaleSize = MAX_WIDTH / img.width;
+                
+                canvas.width = img.width * scaleSize;
+                canvas.height = img.height * scaleSize;
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                
+                temporaryImageBase64 = canvas.toDataURL('image/jpeg', 0.8); 
+                
+                const previewImg = document.getElementById('modalImgPreview');
+                previewImg.src = temporaryImageBase64;
+                previewImg.style.display = 'block';
+            }
+            img.src = e.target.result;
+        }
+        reader.readAsDataURL(file);
+    }
+
+    function openCustomModal() {
+        isCreatingCustom = true;
+        currentEditingId = Date.now();
+        document.getElementById('modalTitle').innerText = "Add Custom Product";
+        document.getElementById('customFields').style.display = 'block';
+        resetModalFields();
+        document.getElementById('masterModal').style.display = 'flex';
+    }
+
+    function openModal(productId) {
+        isCreatingCustom = false;
+        document.getElementById('customFields').style.display = 'none';
+        
+        const p = products.find(x => x.id === productId);
+        if (!p) return;
+
+        currentEditingId = productId;
+        document.getElementById('modalTitle').innerText = p.name;
+        resetModalFields();
+
+        document.getElementById('dispensaryInput').value = p.dispensary || "";
+        currentRatings.flavor = p.review.flavor || 0;
+        currentRatings.high = p.review.high || 0;
+        currentRatings.overall = p.review.overall || 0;
+        updateStarUI('flavor', currentRatings.flavor);
+        updateStarUI('high', currentRatings.high);
+        updateStarUI('overall', currentRatings.overall);
+        document.getElementById('coughSelect').value = p.review.cough || "Unknown";
+        document.getElementById('reviewNotes').value = p.review.notes || "";
+
+        document.getElementById('masterModal').style.display = 'flex';
+    }
+
+    function resetModalFields() {
+        document.getElementById('customName').value = "";
+        document.getElementById('dispensaryInput').value = "";
+        document.getElementById('reviewNotes').value = "";
+        document.getElementById('coughSelect').value = "Unknown";
+        
+        currentRatings = { flavor: 0, high: 0, overall: 0 };
+        updateStarUI('flavor', 0); updateStarUI('high', 0); updateStarUI('overall', 0);
+        
+        temporaryImageBase64 = null;
+        document.getElementById('photoUpload').value = "";
+        document.getElementById('modalImgPreview').style.display = 'none';
+    }
+
+    function setRating(category, value) {
+        currentRatings[category] = value;
+        updateStarUI(category, value);
+    }
+
+    function updateStarUI(category, value) {
+        const container = document.getElementById(`stars-${category}`);
+        const spans = container.getElementsByTagName('span');
+        for (let i = 0; i < 5; i++) {
+            spans[i].className = i < value ? 'star-active' : '';
+        }
+    }
+
+    function saveData() {
+        if (isCreatingCustom) {
+            const newName = document.getElementById('customName').value || "Unnamed Product";
+            const newProduct = {
+                id: currentEditingId,
+                name: newName,
+                type: document.getElementById('customType').value,
+                state: document.getElementById('customState').value,
+                image: temporaryImageBase64 || `https://placehold.co/600x400/1B5E20/white?text=${newName.replace(/ /g, '+')}`,
+                dispensary: document.getElementById('dispensaryInput').value,
+                isFavorite: false,
+                doNotBuy: false,
+                review: {
+                    flavor: currentRatings.flavor,
+                    high: currentRatings.high,
+                    overall: currentRatings.overall,
+                    cough: document.getElementById('coughSelect').value,
+                    notes: document.getElementById('reviewNotes').value
+                }
+            };
+            products.unshift(newProduct);
+        } else {
+            const p = products.find(x => x.id === currentEditingId);
+            if (p) {
+                p.dispensary = document.getElementById('dispensaryInput').value;
+                p.review.flavor = currentRatings.flavor;
+                p.review.high = currentRatings.high;
+                p.review.overall = currentRatings.overall;
+                p.review.cough = document.getElementById('coughSelect').value;
+                p.review.notes = document.getElementById('reviewNotes').value;
+                if (temporaryImageBase64) p.image = temporaryImageBase64;
+            }
+        }
+        
+        saveDataToBrowser();
+        closeModal();
+        renderApp(); 
+    }
+
+    function closeModal() {
+        document.getElementById('masterModal').style.display = 'none';
+    }
+
+    initializeData();
+
+</script>
+
+</body>
+</html>
